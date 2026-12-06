@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Ou est le Santa – Players</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>* { box-sizing: border-box; }
+body { margin:0; font-family: Arial,sans-serif; background:#d9d9d9; color:#222; }
+#map { height:75vh; width:100%; }
+#controls { padding:10px; background:#f0f0f0; }
+input { width:100%; padding:10px; font:16px Arial,sans-serif; margin-bottom:5px; border:1px solid #aaa; border-radius:6px; }
+button { width:100%; padding:12px; margin-top:5px; font:bold 16px Arial,sans-serif; border-radius:6px; cursor:pointer; border:none; color:white; }
+button:disabled { opacity:.5; cursor:default; }
+#updateBtn, #loginBtn, #logoutBtn { background:#333; }
+#togglePubBtn { background:#b91c1c; }
+#shrinkBtn { background:#16a34a; }
+#notifyBtn { background:#2563eb; }
+#radiusDisplay { margin-top:8px; text-align:center; font-size:24px; font-family:'Mountains of Christmas',cursive; }
+#suggestions { background:white; border-radius:8px; max-height:200px; overflow-y:auto; margin-bottom:5px; }
+.suggestion-item { color:#222; background:white; text-align:left; font-weight:normal; margin:0; border-bottom:1px solid #ddd; border-radius:0; }
+.suggestion-item:hover { background:#eee; }
+.hidden, [hidden] { display:none !important; }
+#status, #connection, #updated { text-align:center; font-size:13px; margin:6px 0; overflow-wrap:anywhere; }
+#alert { background:#fbe3e3; color:#a51e24; text-align:center; padding:9px; border-radius:6px; font-weight:bold; margin:5px 0; }
+#loginForm { max-width:480px; margin:auto; }
+#playerTitle { text-align:center; font-family:'Mountains of Christmas',cursive; color:#a51e24; font-size:28px; margin:0; }
+#playerLink { display:block; text-align:center; font-size:14px; margin-top:8px; }
+
+#shareBtn,#retryBtn,#refreshBtn,#copyTopicBtn{background:#333} #newBtn{background:#555} #gameInfo{margin-top:8px; font-size:13px; overflow-wrap:anywhere} #gameInfo a{color:#1746a0} #topicBox{font:13px monospace;overflow-wrap:anywhere;text-align:center} #map{height:75vh;height:75dvh} #notifyBtn{background:#2563eb} .note{font-size:13px;text-align:center;margin:7px 0}</style></head><body><div id="controls"><h1 id="playerTitle">Ou est le Santa 🎅</h1><div id="radiusDisplay">Waiting for Santa…</div><div id="connection" role="status">Connecting…</div><div id="alert" role="alert" hidden></div><div id="updated"></div><button id="notifyBtn">🔔 Enable Sound</button><div class="note" id="appNote" hidden>For lock-screen alerts, subscribe to this topic in the free ntfy app:<div id="topicBox"></div><button id="copyTopicBtn">Copy notification topic</button><a href="https://ntfy.sh/" target="_blank" rel="noopener noreferrer">Get ntfy</a></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
+
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
+const map=L.map('map').setView([51.5074,-.1278],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
+let circle;
+function draw(center,radius){if(circle)circle.remove();circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);map.invalidateSize();map.fitBounds(circle.getBounds(),{padding:[40,40],maxZoom:19,animate:false});$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;}
+function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
+function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+async function copyText(value){try{await navigator.clipboard.writeText(value);return true}catch{prompt('Copy this text:',value);return false}}
+function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)}
+
+const params=new URLSearchParams(location.hash.slice(1)),topic=params.get('topic'),pub=params.get('key');
+let state=null,key,source,audio,enabled=false,lastMessage=null,chain=Promise.resolve(),retryTimer,delay=1000,alertTimer;const opened=Date.now();
+const conn=s=>$('connection').textContent=s;
+function beep(){if(!enabled||!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(880,audio.currentTime);osc.frequency.setValueAtTime(1100,audio.currentTime+.14);gain.gain.setValueAtTime(.13,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.5);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.5);}catch{}}
+$('notifyBtn').onclick=async()=>{try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio unavailable');audio ||= new AC();await audio.resume();enabled=true;beep();$('notifyBtn').textContent='🔔 Sound enabled';$('notifyBtn').disabled=true;}catch{conn('Sound unavailable on this browser.');}};
+function alertNew(){const a=$('alert');a.hidden=false;a.textContent='🎅 Santa has shrunk the radius!';clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,15000);beep();try{navigator.vibrate?.([180,100,180]);}catch{}}
+async function apply(data,sig,notify){if(!data||!sig||data.length>2000||sig.length>200)return;try{if(!await crypto.subtle.verify(signAlg,key,un64(sig),enc.encode(data)))return;const s=JSON.parse(dec.decode(un64(data)));if(!validState(s,topic))return;if(state&&(s.revision<state.revision||(s.revision===state.revision&&s.time<=state.time)))return;const changed=state&&s.revision>state.revision;const redraw=!state||changed;state=s;writeStore('santa-player-'+topic,{data,sig});if(redraw)draw(s.center,s.radius);$('updated').textContent='Last published: '+new Date(s.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});if(changed&&notify)alertNew();}catch{}}
+function reconnect(){clearTimeout(retryTimer);if(source)source.close();conn(state?'Reconnecting – showing last received circle…':'Connecting…');const since='all';source=new EventSource('https://ntfy.sh/'+topic+'/sse?since='+encodeURIComponent(since));source.onopen=()=>{delay=1000;conn('● Live – connected to Santa');};source.onmessage=e=>{const message=JSON.parse(e.data);if(message.event!=='message'||message.topic!==topic)return;chain=chain.then(async()=>{if(message.click){try{const u=new URL(message.click),p=new URLSearchParams(u.hash.slice(1));if(p.get('topic')===topic&&p.get('key')===pub)await apply(p.get('data'),p.get('sig'),message.time*1000>=opened-2000);}catch{}}lastMessage=message.id;}).catch(()=>{});};source.onerror=()=>{source.close();conn(state?'Connection lost – showing last received circle. Reconnecting…':'Connection lost – reconnecting…');retryTimer=setTimeout(reconnect,delay);delay=Math.min(delay*2,30000);};}
+async function start(){if(!topic||!/^santa-[A-Za-z0-9_-]{32}$/.test(topic)||!pub){conn('Ask Santa for the unique players’ link.');$('notifyBtn').hidden=true;return;}try{key=await crypto.subtle.importKey('raw',un64(pub),alg,false,['verify']);}catch{conn('Invalid game link. Ask Santa for a new one.');return;}$('appNote').hidden=false;$('topicBox').textContent=topic;$('copyTopicBtn').onclick=()=>copyText(topic);const cached=readStore('santa-player-'+topic);if(cached)await apply(cached.data,cached.sig,false);await apply(params.get('data'),params.get('sig'),false);reconnect();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(audio&&enabled)audio.resume().catch(()=>{});reconnect();}});window.addEventListener('online',reconnect);}
+start();
+
+</script></body></html>
