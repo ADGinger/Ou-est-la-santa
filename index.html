@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Ou est le Santa</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>* { box-sizing: border-box; }
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Ou est le Santa</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>* { box-sizing: border-box; }
 body { margin:0; font-family: Arial,sans-serif; background:#d9d9d9; color:#222; }
 #map { height:75vh; width:100%; }
 #controls { padding:10px; background:#f0f0f0; }
@@ -22,7 +22,7 @@ button:disabled { opacity:.5; cursor:default; }
 #shareBtn,#retryBtn,#refreshBtn,#copyTopicBtn{background:#333} #newBtn{background:#555} #gameInfo{margin-top:8px; font-size:13px; overflow-wrap:anywhere} #gameInfo a{color:#1746a0} #topicBox{font:13px monospace;overflow-wrap:anywhere;text-align:center} #map{height:75vh;height:75dvh} #notifyBtn{background:#2563eb} .note{font-size:13px;text-align:center;margin:7px 0}</style></head><body><div id="controls">
 <input id="locationInput" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div>
 <button id="updateBtn" disabled>Set Pub Location</button><button id="shrinkBtn" disabled>Shrink Radius</button>
-<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div><div class="note" style="color:#666">Live multiplayer v2</div>
+<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div><div class="note" style="color:#666">Live multiplayer v3</div>
 <button id="retryBtn" hidden>Retry sending update</button><div id="gameInfo" hidden><button id="shareBtn">Copy Players' Link</button><a id="playerLink" target="_blank" rel="noopener noreferrer">Open players' website</a><details style="margin-top:8px"><summary style="cursor:pointer">More game options</summary><button id="refreshBtn">Resend current circle</button><div class="note">Optional ntfy app topic: <span id="topicBox"></span></div><button id="copyTopicBtn">Copy notification topic</button></details></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
@@ -31,7 +31,7 @@ const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
 const map=L.map('map').setView([51.5074,-.1278],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
 let circle;
 function draw(center,radius){if(circle)circle.remove();circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);map.invalidateSize();map.fitBounds(circle.getBounds(),{padding:[40,40],maxZoom:19,animate:false});$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;}
 function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
