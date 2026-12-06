@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Où est La Santa ?</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Où est La Santa ?</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><script>if(new URLSearchParams(location.search).get('clue')==='1')document.documentElement.classList.add('clue-mode');</script><style>
 * {box-sizing:border-box}
 html,body {margin:0;width:100%;height:100%;overflow:hidden}
 body {height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f6f5f1;color:#27352e;font-family:Arial,sans-serif}
@@ -19,6 +19,18 @@ button:not(:disabled):hover,.action-link:hover {filter:brightness(.93)}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #b89a55;outline-offset:2px}
 #updateBtn {background:#36483e;color:white}
 #shrinkBtn {background:#166534;color:white}
+#previewBtn {background:#36483e;color:white}
+.clue-mode #controls {display:none!important}
+html:not(.clue-mode) #clueHeader {display:none!important}
+#clueHeader {flex:0 0 auto;background:#165334;border-bottom:2px solid #caa85a;color:white;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:1000}
+#clueHeader h1 {color:#ff8e8e}
+#clueRadius {font:700 26px/1.1 'Mountains of Christmas',cursive;color:white;margin-top:3px}
+#clueHeader .clue-note {font-size:11px;margin-top:4px;color:#e6f2e8}
+#saveClueBtn,#clueDownload {background:white;color:#165334;white-space:normal}
+#clueActions {display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:45%}
+#clueSaveStatus {font-size:11px;text-align:right;overflow-wrap:anywhere}
+#clueDownload {font-size:12px;min-height:32px;padding:6px 9px}
+@media(max-width:520px){#clueHeader{padding:8px 10px}#clueRadius{font-size:23px}}
 #copyUpdateBtn {background:#b91c1c;color:white}
 #refreshBtn,#undoBtn {background:white;color:#304337;border-color:#c9cec8}
 #retryBtn {background:#a51e24;color:white}
@@ -60,6 +72,41 @@ summary {min-height:42px;padding:11px 8px;cursor:pointer;color:#53665a;font-size
 #endBtn {background:#a51e24;color:white}
 .options-panel {display:grid;gap:6px;min-width:180px}
 .options-panel button {width:100%}
+
+/* Christmas control panel – approved layout */
+html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradient(120deg,#fffdf9,#f6f4ef);border-bottom:1px solid #d9dcd4;}
+.top {max-width:none;margin:0 0 13px;gap:16px;}
+.brand {gap:12px;}
+.brand-icon {font-size:clamp(34px,4vw,53px);}
+.brand h1 {font:700 clamp(29px,3.6vw,54px)/1.05 'Mountains of Christmas',cursive;color:#ad1d24;}
+.subtitle {font-size:clamp(10px,1.2vw,15px);font-weight:700;letter-spacing:.14em;margin-top:5px;color:#53695b;}
+#radiusDisplay {font-size:clamp(29px,3.4vw,50px);color:#ad1d24;}
+#hostStats {font-size:clamp(11px,1.2vw,16px);font-weight:600;margin-top:5px;}
+.toolbar {max-width:none;gap:9px;flex-wrap:wrap;}
+.search-group {flex:1 1 310px;gap:9px;}
+#controls button,#controls summary {min-height:46px;font:700 15px/1.2 Arial,sans-serif;border-radius:8px;padding:11px 15px;}
+#controls input {min-height:46px;border-radius:8px;font-size:16px;}
+#controls .suggestion-item {font-weight:400;text-align:left;}
+#updateBtn,#previewBtn {background:linear-gradient(#3d5948,#2e4938);color:#fff;}
+#shrinkBtn {background:linear-gradient(#198038,#116029);}
+#copyUpdateBtn {background:linear-gradient(#c52c2f,#a91c24);}
+#gameInfo {gap:9px;}
+#gameInfo summary {display:flex;align-items:center;justify-content:center;gap:8px;list-style:none;background:linear-gradient(#3d5948,#2e4938);color:white;}
+#gameInfo summary::-webkit-details-marker {display:none;}
+#gameInfo summary::after {content:'▾';font-size:12px;}
+#gameInfo details[open] summary::after {content:'▴';}
+.options-panel {top:calc(100% + 10px);padding:12px;gap:8px;min-width:245px;border-radius:12px;box-shadow:0 5px 18px #0003;}
+.options-panel::before {content:'';position:absolute;right:22px;top:-7px;width:12px;height:12px;background:white;border-top:1px solid #ddd;border-left:1px solid #ddd;transform:rotate(45deg);}
+#controls .options-panel button {width:100%;white-space:normal;min-height:44px;}
+#undoBtn,#refreshBtn {border:1.5px solid #176031;color:#155c2c;background:white;}
+#endBtn,#retryBtn {background:linear-gradient(#c52c2f,#a91c24);}
+.status-row {max-width:none;margin-top:11px;}
+#status {font-size:13px;font-weight:600;}
+#status.is-live {color:#176031;}
+#status.is-live::before {content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#16803b;margin-right:7px;}
+.version {font-size:11px;color:#607166;}
+@media(max-width:1050px){.search-group{flex:1 1 100%;}#shrinkBtn{flex:1 1 auto;}#gameInfo{flex:2 1 auto;}#copyUpdateBtn{flex:1;}}
+@media(max-width:600px){html:not(.clue-mode) #controls{padding:10px 10px 8px;}.top{gap:6px;margin-bottom:9px;}.brand{gap:6px;}.brand-icon{font-size:28px;}.brand h1{font-size:clamp(21px,5.9vw,31px);}.subtitle{font-size:9px;letter-spacing:.08em;}#radiusDisplay{font-size:clamp(22px,5.6vw,29px);}#hostStats{font-size:10px;} .toolbar,.search-group,#gameInfo{gap:6px;}#controls button,#controls summary{font-size:12px;padding:10px 9px;min-height:43px;}#controls input{min-height:43px;}#shrinkBtn{flex:1 1 100%;}#gameInfo{display:grid;grid-template-columns:minmax(0,1fr) auto;flex:1 1 100%;}#copyUpdateBtn{white-space:normal;}#gameInfo details{justify-self:end;}#status{font-size:11px;}.version{font-size:9px;}.options-panel{min-width:215px;max-width:calc(100vw - 24px);}}
 </style></head><body>
 <header id="controls">
  <div class="top">
@@ -67,19 +114,27 @@ summary {min-height:42px;padding:11px 8px;cursor:pointer;color:#53665a;font-size
   <div><div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="hostStats">Hunt not started</div></div>
  </div>
  <div class="toolbar">
-  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div></div><button id="updateBtn" disabled>Set Pub Location</button></div>
-  <button id="shrinkBtn" disabled>Shrink Radius</button>
-  <button id="retryBtn" hidden>Retry sending update</button>
+  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div></div><button id="updateBtn" disabled>📍 Set Pub Location</button></div>
+  <button id="shrinkBtn" disabled>🔍 Shrink Radius</button>
+  <button id="retryBtn" hidden>🔄 Retry sending update</button>
   <div id="gameInfo" hidden>
-   <button id="copyUpdateBtn">🎄 Copy Game Update</button>
-   <details><summary>More options</summary><div class="options-panel"><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button></div></details>
+   <button id="copyUpdateBtn">📣 Copy Teams Update</button>
+   <details><summary>⚙️ More Options</summary><div class="options-panel"><button id="previewBtn" disabled>Preview Secret Clue</button><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v13</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v17</div></div>
+</header>
+<header id="clueHeader">
+ <div><h1>🎁 Exclusive Santa Clue</h1><div id="clueRadius">Loading clue…</div><div class="clue-note">Your next search area — keep it secret!</div></div>
+ <div id="clueActions"><button id="saveClueBtn" disabled>📸 Save Screenshot</button><a id="clueDownload" class="action-link" hidden download>Save PNG again</a><div id="clueSaveStatus" role="status"></div></div>
 </header>
 <div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
+if(document.documentElement.classList.contains('clue-mode')){
+ initClue();
+}else{
+
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
@@ -147,15 +202,29 @@ function countOf(s){return s?(Number.isSafeInteger(s.shrinkCount)?s.shrinkCount:
 function nextTime(s){return Math.max(Date.now(),(s?.time??0)+1);}
 function historyOf(g){return Array.isArray(g?.history)?g.history:[];}
 function undoTarget(g){const prev=historyOf(g).at(-1);return prev&&g.state&&prev.radius>g.state.radius&&countOf(g.state)>0&&distance(prev.center,g.pub)<=prev.radius&&distance(prev.center,g.state.center)+g.state.radius<=prev.radius+1e-6?prev:null;}
+// A private route cache is keyed by the exact public circle, not the revision.
+// Undo and resync therefore cannot cause an already-previewed clue to be regenerated.
+function circleKey(s){return JSON.stringify([s.center,s.radius]);}
+function routeOf(g){return g.clueRoute&&typeof g.clueRoute==='object'&&!Array.isArray(g.clueRoute)?g.clueRoute:(g.clueRoute={});}
+function nextClue(g){
+ const current=g.state;
+ if(!current||current.ended||current.radius<=1)return null;
+ const route=routeOf(g),key=circleKey(current);
+ if(route[key])return route[key];
+ const n=shrink(current.center,g.pub,current.radius);
+ if(n)route[key]={center:[...n.center],radius:n.radius};
+ return route[key]||null;
+}
 function updateStats(){const s=game?.state;if(!s)return;const start=startOf(s);$('hostStats').textContent=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${countOf(s)} shrinks${s.ended?' · Finished':''}`;}
 setInterval(updateStats,1000);
 window.addEventListener('storage',e=>{if(e.key===storageKey){staleTab=true;status('Game changed in another tab. Reload this tab before using the controls.');controls();}});
-function status(s){$('status').textContent=s;}
+function status(s){const el=$('status');el.textContent=s;el.classList.toggle('is-live',s.startsWith('Live –'));}
 function persist(){return writeStore(storageKey,game)}
 function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
 function controls(){const active=!!game?.state,blocked=busy||staleTab||!!game?.pending,ended=!!game?.state?.ended;
  $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;
  $('shrinkBtn').disabled=blocked||!active||!!draft||ended||game.state.radius<=1||Date.now()<shrinkLock;
+ $('previewBtn').disabled=blocked||!active||!!draft||ended||game.state.radius<=1;
  $('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy||staleTab;
  $('gameInfo').hidden=!active;for(const id of ['copyUpdateBtn','refreshBtn'])$(id).disabled=blocked||!active;
  $('endBtn').disabled=blocked||!active||ended||!!draft;
@@ -174,8 +243,8 @@ async function sendPending(){if(busy||staleTab||!game?.pending)return;busy=true;
  // Commit history only after a successful broadcast. A retry/resync cannot add or remove history twice.
  if(previous&&s.revision>previous.revision&&!s.ended){
   game.history=historyOf(game);
-  if(s.action==='undo')game.history.pop();
-  else if(s.radius<previous.radius)game.history.push({center:[...previous.center],radius:previous.radius});
+  if(s.action==='undo'){game.history.pop();routeOf(game)[circleKey(s)]={center:[...previous.center],radius:previous.radius};}
+  else if(s.radius<previous.radius){game.history.push({center:[...previous.center],radius:previous.radius});routeOf(game)[circleKey(previous)]={center:[...s.center],radius:s.radius};}
  }
  game.state=s;game.signed={data,sig,revision:s.revision,time:s.time};game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius,!!previous&&s.radius<previous.radius);if(previous&&s.radius<previous.radius){shrinkLock=Date.now()+1500;setTimeout(controls,1550);}status(s.ended?'Hunt ended – pub revealed to players.':!stored?'Live – browser storage unavailable; keep this tab open.':s.action==='undo'&&previous?.revision!==s.revision?'Live – last shrink undone; players’ maps corrected.':'Live – circle sent to players.');
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
@@ -185,9 +254,22 @@ $('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.stat
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
  const privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey);
- const center=initial(draft.pub),now=Date.now();game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,history:[],state:null,pending:{topic,revision:0,center,radius:2000,time:now,startedAt:now,shrinkCount:0,action:'start'}};persist();
+ const center=initial(draft.pub),now=Date.now();game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,history:[],clueRoute:{},state:null,pending:{topic,revision:0,center,radius:2000,time:now,startedAt:now,shrinkCount:0,action:'start'}};persist();
  }catch(e){status('Unable to start: '+e.message);}finally{busy=false;controls();}if(game?.pending)await sendPending();};
-$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:nextTime(game.state),startedAt:startOf(game.state),shrinkCount:countOf(game.state)+1,action:'shrink'};persist();await sendPending();}catch(e){status(e.message);}};
+$('previewBtn').onclick=()=>{
+ if($('previewBtn').disabled)return;
+ try{
+  const n=nextClue(game);if(!n)return;
+  if(!persist()){status('Secret clue could not be saved. Enable browser storage before previewing.');return;}
+  // Only the next circle is placed in the fragment. Never include the pub or game keys.
+  const url=new URL(location.href);url.search='?clue=1';url.hash=new URLSearchParams({lat:String(n.center[0]),lng:String(n.center[1]),radius:String(n.radius)}).toString();
+  const tab=window.open('about:blank','_blank');
+  if(!tab){status('Allow pop-ups for this site, then try Preview Secret Clue again.');return;}
+  tab.opener=null;tab.location.replace(url.href);
+  status('Secret clue opened in a new tab. Public circle unchanged.');
+ }catch(e){status(e.message);}
+};
+$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=nextClue(game);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:nextTime(game.state),startedAt:startOf(game.state),shrinkCount:countOf(game.state)+1,action:'shrink'};persist();await sendPending();}catch(e){status(e.message);}};
 $('undoBtn').onclick=async()=>{
  if($('undoBtn').disabled)return;const prev=undoTarget(game);if(!prev)return;
  if(!confirm(`Undo the last shrink and restore the ${Math.round(prev.radius).toLocaleString('en-GB')} m circle for all players?`))return;
@@ -203,10 +285,10 @@ $('endBtn').onclick=async()=>{
 };
 $('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:nextTime(game.state)};persist();await sendPending();};
 function copyButtonLabel(s){
- if(s.ended)return '🎅 Copy Game Results';
- if(s.action==='undo')return 'Copy Game Correction';
- if(s.revision===0)return '🎄 Copy Game Invitation';
- return '🔔 Copy Game Update';
+ if(s.ended)return '🎅 Copy Teams Results';
+ if(s.action==='undo')return '↩️ Copy Teams Correction';
+ if(s.revision===0)return '🎄 Copy Teams Invitation';
+ return '📣 Copy Teams Update';
 }
 function gameUpdateMessage(g){
  const radius=Math.round(g.state.radius).toLocaleString('en-GB');
@@ -228,4 +310,62 @@ $('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort
 if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':game.state.ended?'Hunt ended – pub revealed to players.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
 controls();
 
+}
+
+function initClue(){
+ document.title='Exclusive Santa Clue – Où est La Santa ?';
+ // Remove the host UI from this tab entirely, and never initialise the host state.
+ $('controls').remove();
+ const params=new URLSearchParams(location.hash.slice(1));
+ const lat=Number(params.get('lat')),lng=Number(params.get('lng')),radius=Number(params.get('radius'));
+ const note=$('clueSaveStatus'),save=$('saveClueBtn'),download=$('clueDownload');
+ if(!['lat','lng','radius'].every(k=>params.has(k))||!Number.isFinite(lat)||!Number.isFinite(lng)||!Number.isFinite(radius)||Math.abs(lat)>85||Math.abs(lng)>180||radius<1||radius>1500){$('clueRadius').textContent='No clue available';note.textContent='Open the clue from Santa’s control panel.';return;}
+ $('clueRadius').textContent=`Radius: ${Math.round(radius)} m 🎅`;
+ const map=L.map('map',{zoomSnap:.25,zoomDelta:.5,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([lat,lng],13);
+ const attribution='© OpenStreetMap contributors';
+ const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19,crossOrigin:'anonymous',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+ const ring=L.circle([lat,lng],{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);
+ function fit(){map.invalidateSize({pan:false});map.fitBounds(ring.getBounds(),{padding:[24,24],maxZoom:19,animate:false});}
+ fit();
+ let resizeTimer,objectURL;
+ if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fit,120);}).observe($('map'));
+ else window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fit,120);});
+ save.disabled=false;
+ function visibleTiles(){
+  const bounds=map.getContainer().getBoundingClientRect();
+  const imgs=[...tiles.getContainer().querySelectorAll('.leaflet-tile')].filter(img=>{const b=img.getBoundingClientRect();return b.width>0&&b.height>0&&b.right>bounds.left&&b.left<bounds.right&&b.bottom>bounds.top&&b.top<bounds.bottom;});
+  return {bounds,imgs};
+ }
+ function makePNG(){
+  const {bounds,imgs}=visibleTiles();
+  if(tiles.isLoading()||!imgs.length||imgs.some(img=>!img.complete||!img.naturalWidth||!img.classList.contains('leaflet-tile-loaded')))throw Error('Map tiles are still loading or unavailable. Try again when the map is fully visible.');
+  const w=Math.round(bounds.width),h=Math.round(bounds.height),header=88,scale=Math.min(2,window.devicePixelRatio||1);
+  if(w<1||h<1)throw Error('Map is not visible.');
+  const canvas=document.createElement('canvas');canvas.width=Math.round(w*scale);canvas.height=Math.round((h+header)*scale);
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Screenshot not supported on this device.');ctx.scale(scale,scale);
+  ctx.fillStyle='#165334';ctx.fillRect(0,0,w,header);ctx.fillStyle='#caa85a';ctx.fillRect(0,header-2,w,2);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ff8e8e';ctx.font=`700 ${Math.min(28,w/13)}px "Mountains of Christmas", cursive`;ctx.fillText('🎁 Exclusive Santa Clue',w/2,23,w-16);
+  ctx.fillStyle='white';ctx.font='700 24px "Mountains of Christmas", cursive';ctx.fillText(`Radius: ${Math.round(radius)} m 🎅`,w/2,49,w-16);
+  ctx.fillStyle='#e6f2e8';ctx.font='12px Arial';ctx.fillText('Your next search area — keep it secret!',w/2,71,w-16);
+  ctx.save();ctx.translate(0,header);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.fillStyle='#ddd';ctx.fillRect(0,0,w,h);
+  for(const img of imgs){const b=img.getBoundingClientRect();ctx.drawImage(img,b.left-bounds.left,b.top-bounds.top,b.width,b.height);}
+  const path=ring.getElement(),matrix=path?.getScreenCTM();
+  if(!path||!matrix||!path.getAttribute('d'))throw Error('Search circle not ready. Try again.');
+  ctx.save();ctx.transform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e-bounds.left,matrix.f-bounds.top);
+  const shape=new Path2D(path.getAttribute('d'));ctx.globalAlpha=.25;ctx.fillStyle='#f03';ctx.fill(shape);ctx.globalAlpha=1;ctx.strokeStyle='red';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(shape);ctx.restore();
+  ctx.font='11px Arial';ctx.textAlign='right';ctx.textBaseline='bottom';const aw=ctx.measureText(attribution).width;ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillRect(Math.max(0,w-aw-10),h-18,aw+10,18);ctx.fillStyle='#333';ctx.fillText(attribution,w-4,h-3);ctx.restore();
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG could not be created.')),'image/png'));
+ }
+ save.onclick=async()=>{
+  save.disabled=true;note.textContent='Preparing screenshot…';download.hidden=true;
+  try{
+   // Wait for the already requested map tiles and font; do not request additional tiles for export.
+   const deadline=Date.now()+8000;while(tiles.isLoading()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,100));
+   if(document.fonts)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]);
+   const blob=await makePNG();if(objectURL)URL.revokeObjectURL(objectURL);objectURL=URL.createObjectURL(blob);download.href=objectURL;download.download=`Santa-secret-clue-${Math.round(radius)}m.png`;download.hidden=false;download.click();note.textContent='PNG ready. Attach it in Teams.';
+  }catch(e){note.textContent='Could not save the map image. '+e.message+' You can still use your phone’s normal screenshot.';}
+  finally{save.disabled=false;}
+ };
+ window.addEventListener('pagehide',()=>{if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}},{once:true});
+}
 </script></body></html>
