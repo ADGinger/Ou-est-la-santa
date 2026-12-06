@@ -6,7 +6,6 @@ input { width:100%; padding:10px; font:16px Arial,sans-serif; margin-bottom:5px;
 button { width:100%; padding:12px; margin-top:5px; font:bold 16px Arial,sans-serif; border-radius:6px; cursor:pointer; border:none; color:white; }
 button:disabled { opacity:.5; cursor:default; }
 #updateBtn, #loginBtn, #logoutBtn { background:#333; }
-#togglePubBtn { background:#b91c1c; }
 #shrinkBtn { background:#16a34a; }
 #notifyBtn { background:#2563eb; }
 #radiusDisplay { margin-top:8px; text-align:center; font-size:24px; font-family:'Mountains of Christmas',cursive; }
@@ -22,9 +21,9 @@ button:disabled { opacity:.5; cursor:default; }
 
 #shareBtn,#retryBtn,#refreshBtn,#copyTopicBtn{background:#333} #newBtn{background:#555} #gameInfo{margin-top:8px; font-size:13px; overflow-wrap:anywhere} #gameInfo a{color:#1746a0} #topicBox{font:13px monospace;overflow-wrap:anywhere;text-align:center} #map{height:75vh;height:75dvh} #notifyBtn{background:#2563eb} .note{font-size:13px;text-align:center;margin:7px 0}</style></head><body><div id="controls">
 <input id="locationInput" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div>
-<button id="updateBtn" disabled>Set Pub Location</button><button id="togglePubBtn">Hide Pub Name</button><button id="shrinkBtn" disabled>Shrink Radius</button>
-<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div>
-<button id="retryBtn" hidden>Retry sending update</button><div id="gameInfo" hidden><button id="shareBtn">Copy Players' Link</button><a id="playerLink" target="_blank" rel="noopener noreferrer">Open players' website</a><button id="refreshBtn">Resend current circle</button><div class="note">Optional ntfy app topic: <span id="topicBox"></span></div><button id="copyTopicBtn">Copy notification topic</button></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
+<button id="updateBtn" disabled>Set Pub Location</button><button id="shrinkBtn" disabled>Shrink Radius</button>
+<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div><div class="note" style="color:#666">Live multiplayer v2</div>
+<button id="retryBtn" hidden>Retry sending update</button><div id="gameInfo" hidden><button id="shareBtn">Copy Players' Link</button><a id="playerLink" target="_blank" rel="noopener noreferrer">Open players' website</a><details style="margin-top:8px"><summary style="cursor:pointer">More game options</summary><button id="refreshBtn">Resend current circle</button><div class="note">Optional ntfy app topic: <span id="topicBox"></span></div><button id="copyTopicBtn">Copy notification topic</button></details></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -80,13 +79,11 @@ function shrink(center,pub,radius) {
 }
 
 const storageKey='santa-ntfy-host-v1';
-let game=readStore(storageKey), draft=null,busy=false,hidden=false,timer,searchAbort;
+let game=readStore(storageKey), draft=null,busy=false,timer,searchAbort;
 function status(s){$('status').textContent=s;}
 function persist(){return writeStore(storageKey,game)}
 function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
-function controls(){const active=!!game?.state;$('updateBtn').disabled=busy||!!game?.pending||!draft;$('shrinkBtn').disabled=busy||!!game?.pending||!active||!!draft||game.state.radius<=1;$('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy;$('gameInfo').hidden=!active;$('shareBtn').disabled=busy;$('refreshBtn').disabled=busy||!!game?.pending||!active;if(active){$('playerLink').href=playerURL(game).href;$('topicBox').textContent=game.topic;}}
-function hidePub(value){hidden=value;for(const id of ['locationInput','suggestions','updateBtn'])$(id).hidden=value;$('togglePubBtn').textContent=value?'Show Pub Name':'Hide Pub Name';if(value){clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();}requestAnimationFrame(()=>map.invalidateSize());}
-$('togglePubBtn').onclick=()=>hidePub(!hidden);
+function controls(){const active=!!game?.state;$('locationInput').disabled=busy||!!game?.pending;$('updateBtn').disabled=busy||!!game?.pending||!draft;$('shrinkBtn').disabled=busy||!!game?.pending||!active||!!draft||game.state.radius<=1;$('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy;$('gameInfo').hidden=!active;$('shareBtn').disabled=busy;$('refreshBtn').disabled=busy||!!game?.pending||!active;if(active){$('playerLink').href=playerURL(game).href;$('topicBox').textContent=game.topic;}}
 async function sendPending(){if(busy||!game?.pending)return;busy=true;controls();const s=game.pending;try{
  const key=await crypto.subtle.importKey('jwk',game.privateKey,alg,false,['sign']);
  const data=b64(enc.encode(JSON.stringify(s))),sig=b64(await crypto.subtle.sign(signAlg,key,enc.encode(data)));
@@ -94,10 +91,10 @@ async function sendPending(){if(busy||!game?.pending)return;busy=true;controls()
  const message=game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
  const res=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:game.topic,title:'Ou est le Santa 🎅',message,click:click.href,priority:3}) ,signal:AbortSignal.timeout(15000)});
  if(!res.ok)throw Error('ntfy returned '+res.status);
- game.state=s;game.pending=null;const stored=persist();draft=null;draw(s.center,s.radius);hidePub(true);status(stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
+ game.state=s;game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius);status(stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
 $('retryBtn').onclick=sendPending;
-$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;controls();try{
+$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();controls();try{
  const keys=await crypto.subtle.generateKey(alg,true,['sign','verify']);
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
@@ -108,8 +105,8 @@ $('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=s
 $('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:Date.now()};persist();await sendPending();};
 $('shareBtn').onclick=async()=>{if(await copyText(playerURL(game).href))status('Players’ link copied – share it in WhatsApp.');};
 $('copyTopicBtn').onclick=async()=>{if(await copyText(game.topic))status('Notification topic copied.');};
-$('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted||hidden)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
-if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);hidePub(true);status(game.pending?'An update needs retrying.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;hidePub(true);status('Game start needs retrying.');}
+$('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
+if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
 controls();
 
 </script></body></html>
