@@ -1,263 +1,115 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Ou est le Santa</title>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Ou est le Santa</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>* { box-sizing: border-box; }
+body { margin:0; font-family: Arial,sans-serif; background:#d9d9d9; color:#222; }
+#map { height:75vh; width:100%; }
+#controls { padding:10px; background:#f0f0f0; }
+input { width:100%; padding:10px; font:16px Arial,sans-serif; margin-bottom:5px; border:1px solid #aaa; border-radius:6px; }
+button { width:100%; padding:12px; margin-top:5px; font:bold 16px Arial,sans-serif; border-radius:6px; cursor:pointer; border:none; color:white; }
+button:disabled { opacity:.5; cursor:default; }
+#updateBtn, #loginBtn, #logoutBtn { background:#333; }
+#togglePubBtn { background:#b91c1c; }
+#shrinkBtn { background:#16a34a; }
+#notifyBtn { background:#2563eb; }
+#radiusDisplay { margin-top:8px; text-align:center; font-size:24px; font-family:'Mountains of Christmas',cursive; }
+#suggestions { background:white; border-radius:8px; max-height:200px; overflow-y:auto; margin-bottom:5px; }
+.suggestion-item { color:#222; background:white; text-align:left; font-weight:normal; margin:0; border-bottom:1px solid #ddd; border-radius:0; }
+.suggestion-item:hover { background:#eee; }
+.hidden, [hidden] { display:none !important; }
+#status, #connection, #updated { text-align:center; font-size:13px; margin:6px 0; overflow-wrap:anywhere; }
+#alert { background:#fbe3e3; color:#a51e24; text-align:center; padding:9px; border-radius:6px; font-weight:bold; margin:5px 0; }
+#loginForm { max-width:480px; margin:auto; }
+#playerTitle { text-align:center; font-family:'Mountains of Christmas',cursive; color:#a51e24; font-size:28px; margin:0; }
+#playerLink { display:block; text-align:center; font-size:14px; margin-top:8px; }
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+#shareBtn,#retryBtn,#refreshBtn,#copyTopicBtn{background:#333} #newBtn{background:#555} #gameInfo{margin-top:8px; font-size:13px; overflow-wrap:anywhere} #gameInfo a{color:#1746a0} #topicBox{font:13px monospace;overflow-wrap:anywhere;text-align:center} #map{height:75vh;height:75dvh} #notifyBtn{background:#2563eb} .note{font-size:13px;text-align:center;margin:7px 0}</style></head><body><div id="controls">
+<input id="locationInput" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div>
+<button id="updateBtn" disabled>Set Pub Location</button><button id="togglePubBtn">Hide Pub Name</button><button id="shrinkBtn" disabled>Shrink Radius</button>
+<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div>
+<button id="retryBtn" hidden>Retry sending update</button><div id="gameInfo" hidden><button id="shareBtn">Copy Players' Link</button><a id="playerLink" target="_blank" rel="noopener noreferrer">Open players' website</a><button id="refreshBtn">Resend current circle</button><div class="note">Optional ntfy app topic: <span id="topicBox"></span></div><button id="copyTopicBtn">Copy notification topic</button></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #d9d9d9;
-    }
-
-    #map { height: 75vh; width: 100%; }
-
-    #controls {
-      padding: 10px;
-      background: #f0f0f0;
-    }
-
-    input {
-      width: 100%;
-      padding: 10px;
-      font-size: 16px;
-      margin-bottom: 5px;
-      border-radius: 6px;
-    }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      margin-top: 5px;
-      font-size: 16px;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      border: none;
-      font-family: Arial, sans-serif;
-    }
-
-    #updateBtn { background: #333; color: white; }
-    #togglePubBtn { background: #b91c1c; color: white; }
-    #shrinkBtn { background: #16a34a; color: white; }
-
-    #radiusDisplay {
-      margin-top: 8px;
-      text-align: center;
-      font-size: 20px;
-      font-family: 'Mountains of Christmas', cursive;
-    }
-
-    #suggestions {
-      background: white;
-      border-radius: 8px;
-      max-height: 200px;
-      overflow-y: auto;
-      margin-bottom: 5px;
-    }
-
-    .suggestion-item {
-      padding: 10px;
-      cursor: pointer;
-      border-bottom: 1px solid #ddd;
-    }
-
-    .suggestion-item:hover { background: #eee; }
-
-    .hidden { display: none; }
-  </style>
-</head>
-<body>
-
-<div id="controls">
-  <input id="locationInput" placeholder="Type a pub name or address…" />
-  <div id="suggestions"></div>
-
-  <button id="updateBtn">Set Pub Location</button>
-  <button id="togglePubBtn">Hide Pub Name</button>
-  <button id="shrinkBtn">Shrink Radius</button>
-
-  <div id="radiusDisplay">Radius: 2000 m 🎅</div>
-</div>
-
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-<script>
-let map = L.map('map').setView([51.5074, -0.1278], 14);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap contributors'
-}).addTo(map);
-
-let radius = 2000;
-let circle = null;
-let pubLat = 51.5074;
-let pubLng = -0.1278;
-let circleCenter = null;
-let prevCenter = null;
-let prevRadius = null;
-
-let input = document.getElementById("locationInput");
-let suggestions = document.getElementById("suggestions");
-
-// Distance helper
-function distanceInMeters(lat1, lng1, lat2, lng2) {
-  const R = 6371000;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) *
-    Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLng / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
+const map=L.map('map').setView([51.5074,-.1278],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
+let circle;
+function draw(center,radius){if(circle)circle.remove();circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);map.invalidateSize();map.fitBounds(circle.getBounds(),{padding:[40,40],maxZoom:19,animate:false});$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;}
+function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
+function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+async function copyText(value){try{await navigator.clipboard.writeText(value);return true}catch{prompt('Copy this text:',value);return false}}
+function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)}
+const R = 6371000;
+const rad = x => x * Math.PI / 180;
+const deg = x => x * 180 / Math.PI;
+function distance(a,b) {
+  const p=rad(a[0]), q=rad(b[0]);
+  const h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(rad(b[1]-a[1])/2)**2;
+  return 2*R*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
 }
-
-// Move centre toward pub
-function moveTowardsPub(oldLat, oldLng, pubLat, pubLng, factor) {
-  return [
-    oldLat + (pubLat - oldLat) * factor,
-    oldLng + (pubLng - oldLng) * factor
-  ];
+function destination(a,meters,bearing) {
+  const p=rad(a[0]), l=rad(a[1]), d=meters/R;
+  const q=Math.asin(Math.sin(p)*Math.cos(d)+Math.cos(p)*Math.sin(d)*Math.cos(bearing));
+  const m=l+Math.atan2(Math.sin(bearing)*Math.sin(d)*Math.cos(p),Math.cos(d)-Math.sin(p)*Math.sin(q));
+  return [deg(q), ((deg(m)+540)%360)-180];
 }
-
-// Random start centre
-function randomCenterAroundPub(lat, lng, radius) {
-  let angle = Math.random() * 2 * Math.PI;
-  let distance = radius * 0.7;
-
-  let latOffset = (distance / 111000) * Math.cos(angle);
-  let lngOffset = (distance / 111000) * Math.sin(angle) / Math.cos(lat * Math.PI / 180);
-
-  return [lat + latOffset, lng + lngOffset];
+function bearing(a,b) {
+  const p=rad(a[0]),q=rad(b[0]),dl=rad(b[1]-a[1]);
+  return Math.atan2(Math.sin(dl)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(dl));
 }
-
-// Draw circle
-function drawCircle() {
-  if (circle) map.removeLayer(circle);
-
-  circle = L.circle(circleCenter, {
-    color: 'red',
-    fillColor: '#f03',
-    fillOpacity: 0.25,
-    radius: radius
-  }).addTo(map);
-
-  map.fitBounds(circle.getBounds(), { padding: [40, 40] });
-
-  document.getElementById("radiusDisplay").innerText =
-    `Radius: ${Math.round(radius)} m 🎅`;
+function initial(pub,radius=2000) {
+  return destination(pub,radius*(.35+Math.random()*.45),Math.random()*2*Math.PI);
 }
-
-function circleContainsPub() {
-  let d = distanceInMeters(
-    circleCenter[0], circleCenter[1],
-    pubLat, pubLng
-  );
-  return d <= radius;
-}
-
-function initCircle() {
-  circleCenter = randomCenterAroundPub(pubLat, pubLng, radius);
-  prevCenter = [...circleCenter];
-  prevRadius = radius;
-  drawCircle();
-}
-
-// Shrink logic
-function shrinkCircle() {
-  let newRadius = radius * 0.75;
-
-  let [newLat, newLng] = moveTowardsPub(
-    circleCenter[0], circleCenter[1],
-    pubLat, pubLng,
-    0.25
-  );
-
-  let dist = distanceInMeters(
-    prevCenter[0], prevCenter[1],
-    newLat, newLng
-  );
-
-  let maxAllowed = prevRadius - newRadius - 5;
-
-  if (dist > maxAllowed) {
-    let ratio = maxAllowed / dist;
-    newLat = prevCenter[0] + (newLat - prevCenter[0]) * ratio;
-    newLng = prevCenter[1] + (newLng - prevCenter[1]) * ratio;
+function shrink(center,pub,radius) {
+  if(radius<=1) return null;
+  const next=Math.max(1,radius*.75), d=distance(center,pub), budget=radius-next;
+  if(d<.00001) return {center:[...center],radius:next};
+  const direction=bearing(center,pub);
+  // Vary both direction and distance; accept only nested circles containing the pub.
+  for(let i=0;i<200;i++) {
+    const move=budget*(.12+Math.random()*.86);
+    const candidate=destination(center,move,direction+(Math.random()-.5)*Math.PI);
+    const remaining=distance(candidate,pub);
+    if(distance(center,candidate)+next<=radius && remaining<d && remaining<=next*.98) return {center:candidate,radius:next};
   }
-
-  radius = newRadius;
-  circleCenter = [newLat, newLng];
-
-  if (!circleContainsPub()) {
-    initCircle();
-    return;
-  }
-
-  prevCenter = [...circleCenter];
-  prevRadius = radius;
-
-  drawCircle();
+  // Safe geodesic fallback, without random resets or negative movement budgets.
+  const move=Math.min(d,budget,Math.max(d*.25,d-next*.98));
+  const candidate=destination(center,move,direction);
+  if(distance(center,candidate)+next>radius+1e-6 || distance(candidate,pub)>next+1e-6) throw Error('Unable to shrink safely.');
+  return {center:candidate,radius:next};
 }
 
-// Live search
-let searchTimeout = null;
-input.addEventListener("input", () => {
-  let query = input.value.trim();
-  if (query.length < 3) {
-    suggestions.innerHTML = "";
-    return;
-  }
+const storageKey='santa-ntfy-host-v1';
+let game=readStore(storageKey), draft=null,busy=false,hidden=false,timer,searchAbort;
+function status(s){$('status').textContent=s;}
+function persist(){return writeStore(storageKey,game)}
+function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
+function controls(){const active=!!game?.state;$('updateBtn').disabled=busy||!!game?.pending||!draft;$('shrinkBtn').disabled=busy||!!game?.pending||!active||!!draft||game.state.radius<=1;$('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy;$('gameInfo').hidden=!active;$('shareBtn').disabled=busy;$('refreshBtn').disabled=busy||!!game?.pending||!active;if(active){$('playerLink').href=playerURL(game).href;$('topicBox').textContent=game.topic;}}
+function hidePub(value){hidden=value;for(const id of ['locationInput','suggestions','updateBtn'])$(id).hidden=value;$('togglePubBtn').textContent=value?'Show Pub Name':'Hide Pub Name';if(value){clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();}requestAnimationFrame(()=>map.invalidateSize());}
+$('togglePubBtn').onclick=()=>hidePub(!hidden);
+async function sendPending(){if(busy||!game?.pending)return;busy=true;controls();const s=game.pending;try{
+ const key=await crypto.subtle.importKey('jwk',game.privateKey,alg,false,['sign']);
+ const data=b64(enc.encode(JSON.stringify(s))),sig=b64(await crypto.subtle.sign(signAlg,key,enc.encode(data)));
+ const click=playerURL(game);const params=new URLSearchParams(click.hash.slice(1));params.set('data',data);params.set('sig',sig);click.hash=params.toString();
+ const message=game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
+ const res=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:game.topic,title:'Ou est le Santa 🎅',message,click:click.href,priority:3}) ,signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw Error('ntfy returned '+res.status);
+ game.state=s;game.pending=null;const stored=persist();draft=null;draw(s.center,s.radius);hidePub(true);status(stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
+ }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
+$('retryBtn').onclick=sendPending;
+$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;controls();try{
+ const keys=await crypto.subtle.generateKey(alg,true,['sign','verify']);
+ const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
+ const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
+ const privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey);
+ const center=initial(draft.pub);game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,state:null,pending:{topic,revision:0,center,radius:2000,time:Date.now()}};persist();
+ }catch(e){status('Unable to start: '+e.message);}finally{busy=false;controls();}if(game?.pending)await sendPending();};
+$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:Date.now()};persist();await sendPending();}catch(e){status(e.message);}};
+$('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:Date.now()};persist();await sendPending();};
+$('shareBtn').onclick=async()=>{if(await copyText(playerURL(game).href))status('Players’ link copied – share it in WhatsApp.');};
+$('copyTopicBtn').onclick=async()=>{if(await copyText(game.topic))status('Notification topic copied.');};
+$('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted||hidden)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
+if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);hidePub(true);status(game.pending?'An update needs retrying.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;hidePub(true);status('Game start needs retrying.');}
+controls();
 
-  clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(() => {
-    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`)
-      .then(res => res.json())
-      .then(data => {
-        suggestions.innerHTML = "";
-        data.forEach(place => {
-          let div = document.createElement("div");
-          div.className = "suggestion-item";
-          div.innerText = place.display_name;
-          div.onclick = () => {
-            input.value = place.display_name;
-            pubLat = parseFloat(place.lat);
-            pubLng = parseFloat(place.lon);
-            radius = 2000;
-            initCircle();
-            suggestions.innerHTML = "";
-          };
-          suggestions.appendChild(div);
-        });
-      });
-  }, 200);
-});
-
-// Buttons
-document.getElementById("updateBtn").onclick = () => initCircle();
-document.getElementById("shrinkBtn").onclick = () => shrinkCircle();
-
-// Hide/show pub box
-let pubBoxVisible = true;
-document.getElementById("togglePubBtn").onclick = () => {
-  pubBoxVisible = !pubBoxVisible;
-  input.classList.toggle("hidden");
-  suggestions.classList.toggle("hidden");
-  document.getElementById("updateBtn").classList.toggle("hidden");
-  document.getElementById("togglePubBtn").innerText =
-    pubBoxVisible ? "Hide Pub Name" : "Show Pub Name";
-};
-
-// Start
-initCircle();
-</script>
-
-</body>
-</html>
+</script></body></html>
