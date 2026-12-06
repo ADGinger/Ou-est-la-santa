@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Ou est le Santa – Players</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Ou est le Santa – Players</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>
 * { box-sizing: border-box; }
 html,body { margin:0; width:100%; height:100%; overflow:hidden; }
 body { display:flex; flex-direction:column; height:100vh; height:100dvh; font-family:Arial,sans-serif; color:#222; background:#f0f0f0; }
@@ -16,13 +16,29 @@ button:disabled { opacity:.65; cursor:default; }
 #map { height:100%; width:100%; }
 #alert { position:absolute; z-index:900; left:50%; transform:translateX(-50%); bottom:max(32px,calc(env(safe-area-inset-bottom) + 24px)); width:max-content; max-width:calc(100% - 28px); background:#b91c1c; color:white; text-align:center; padding:11px 15px; border-radius:9px; box-shadow:0 2px 8px #0003; font-size:14px; font-weight:bold; pointer-events:none; }
 [hidden] { display:none !important; }
+#stats {font-size:12px;color:#555;margin:0 0 4px}
+#lastUpdated {font-size:11px;color:#666;margin:0 0 6px}
+#mapTools {position:absolute;z-index:950;right:10px;top:10px;display:grid;gap:7px}
+#mapTools button {box-shadow:0 1px 5px #0004;background:white;min-width:42px;min-height:42px;padding:8px;color:#222}
+#gpsBtn[aria-pressed=true]{color:#1259b5;border-color:#1259b5}
+body.map-only #controls{display:none}
+#mapRadius {position:absolute;z-index:940;top:12px;left:50%;transform:translateX(-50%);background:white;padding:7px 10px;border-radius:8px;font-weight:bold;box-shadow:0 1px 5px #0003;white-space:nowrap}
+#finish {position:absolute;z-index:980;inset:0;background:#0005;display:grid;place-items:center;padding:16px}
+#finishCard {background:#fbfaf7;border-radius:14px;text-align:center;padding:20px;max-width:420px;width:100%;box-shadow:0 4px 20px #0004}
+#finishCard h2{font:700 29px 'Mountains of Christmas',cursive;color:#a51e24;margin:10px 0}
+#finishPub {font-size:16px;font-weight:bold;overflow-wrap:anywhere}
+#finishCard button{background:#166534;color:white;margin-top:8px}
+#confetti {position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden}
+#confetti i {position:absolute;top:-20px;width:8px;height:13px;animation:fall 3.5s linear forwards}
+@keyframes fall {to {transform:translate(var(--drift),110vh) rotate(720deg);opacity:.2}}
+@media(prefers-reduced-motion:reduce){#confetti{display:none}}
 </style></head><body><header id="controls">
 <h1 id="playerTitle">Ou est le Santa</h1>
 <div id="radiusDisplay">Waiting for Santa…</div>
-<div id="connection" role="status">Connecting…</div>
+<div id="stats" hidden></div><div id="connection" role="status">Connecting…</div><div id="lastUpdated" hidden></div>
 <div class="actions"><button id="notifyBtn" aria-pressed="false" hidden>🔔 Sound off</button>
 </div></header>
-<main id="mapWrap"><div id="map"></div><div id="alert" role="status" aria-live="polite" hidden></div></main>
+<main id="mapWrap"><div id="map"></div><div id="mapTools"><button id="gpsBtn" aria-label="Show my location" aria-pressed="false" title="Show my location">◎ GPS</button><button id="fullBtn" aria-label="Expand map" title="Expand map">⛶</button></div><div id="mapRadius" hidden></div><div id="alert" role="status" aria-live="polite" hidden></div><div id="finish" hidden><section id="finishCard" role="dialog" aria-label="Santa has been found"><div style="font-size:36px">🎅 🎄 🍻</div><h2>SANTA HAS BEEN FOUND!</h2><p>The Christmas hunt is over!</p><p id="finishPub"></p><p id="finishStats"></p><strong>Merry Christmas, everyone!</strong><br><button id="finishClose">Show pub on map</button></section></div></main><div id="confetti" aria-hidden="true"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
@@ -30,26 +46,68 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
-const map=L.map('map').setView([51.5074,-.1278],13);
+const map=L.map('map',{zoomSnap:.25,zoomDelta:.5}).setView([51.5074,-.1278],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
-let circle, resizeTimer;
-function fitCircle(){map.invalidateSize({pan:false});if(circle)map.fitBounds(circle.getBounds(),{padding:[20,25],maxZoom:19,animate:false});}
-function draw(center,radius){if(circle)circle.remove();circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;fitCircle();}
+let circle, resizeTimer, animationFrame, pubMarker, gpsMarker, gpsAccuracy, gpsWatch=null, gpsFit=false;
+function fitCircle(){map.invalidateSize({pan:false});if(pubMarker)map.setView(pubMarker.getLatLng(),17,{animate:false});else if(circle)map.fitBounds(circle.getBounds(),{padding:[20,25],maxZoom:19,animate:false});}
+function draw(center,radius,animate=false){cancelAnimationFrame(animationFrame);$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;$('mapRadius').textContent=$('radiusDisplay').textContent;
+ if(!circle){circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);fitCircle();return;}
+ const from=circle.getLatLng(),r0=circle.getRadius();if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){circle.setLatLng(center).setRadius(radius);fitCircle();return;}
+ const t0=performance.now();const step=now=>{const t=Math.min(1,(now-t0)/500),e=1-(1-t)**3;circle.setLatLng([from.lat+(center[0]-from.lat)*e,from.lng+(center[1]-from.lng)*e]).setRadius(r0+(radius-r0)*e);if(t<1)animationFrame=requestAnimationFrame(step);else fitCircle();};animationFrame=requestAnimationFrame(step);
+}
 if(window.ResizeObserver){new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);}).observe($('map'));}else{window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);});}
 function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
-function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)}
+function duration(ms){const t=Math.max(0,Math.floor(ms/1000));return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');}
+function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)&&(s.startedAt==null||(Number.isFinite(s.startedAt)&&s.startedAt<=s.time))&&(!s.ended||(Number.isFinite(s.endedAt)&&s.endedAt<=s.time&&typeof s.reveal?.name==='string'&&s.reveal.name.length<=300&&Array.isArray(s.reveal.coords)&&s.reveal.coords.length===2&&s.reveal.coords.every(Number.isFinite)&&Math.abs(s.reveal.coords[0])<=85&&Math.abs(s.reveal.coords[1])<=180))}
 
 const params=new URLSearchParams(location.hash.slice(1)),topic=params.get('topic'),pub=params.get('key');
-let state=null,key,source,audio,enabled=false,lastMessage=null,chain=Promise.resolve(),retryTimer,delay=1000,alertTimer;const opened=Date.now();
+let state=null,key,source,audio,enabled=false,lastMessage=null,chain=Promise.resolve(),retryTimer,delay=1000,alertTimer;const opened=Date.now();let lastHeartbeat=0,celebrated=false;
 const conn=s=>{const el=$('connection');el.textContent=s;el.classList.toggle('live',s.startsWith('● Live'));};
 function toast(message,ms=5000){const a=$('alert');a.hidden=false;a.textContent=message;clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,ms);}
-function beep(){if(!enabled||!audio||audio.state!=='running')return false;try{const t=audio.currentTime;for(const [offset,f] of [[0,660],[.18,880],[.36,1100]]){const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=f;gain.gain.setValueAtTime(.001,t+offset);gain.gain.exponentialRampToValueAtTime(.26,t+offset+.02);gain.gain.exponentialRampToValueAtTime(.001,t+offset+.26);osc.connect(gain);gain.connect(audio.destination);osc.start(t+offset);osc.stop(t+offset+.27);}return true;}catch{return false;}}
+function updateStats(){if(!state)return;const s=state,start=s.startedAt??(s.revision===0?s.time:null),count=Math.max(0,s.revision-(s.ended?1:0));const text=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${count} shrinks`;const stats=$('stats');stats.hidden=false;stats.textContent=text;$('lastUpdated').hidden=false;$('lastUpdated').textContent='Last update: '+new Date(s.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return text;}
+setInterval(updateStats,1000);
+function stopGPS(){if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gpsFit=false;if(gpsMarker){gpsMarker.remove();gpsMarker=null;}if(gpsAccuracy){gpsAccuracy.remove();gpsAccuracy=null;}$('gpsBtn').setAttribute('aria-pressed','false');}
+$('gpsBtn').onclick=()=>{if(gpsWatch!==null){stopGPS();toast('Location turned off');return;}if(!navigator.geolocation){toast('Location is unavailable in this browser');return;}gpsFit=true;$('gpsBtn').setAttribute('aria-pressed','true');toast('Finding your location…');gpsWatch=navigator.geolocation.watchPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];if(!gpsMarker){gpsMarker=L.circleMarker(ll,{radius:7,color:'white',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindTooltip('Your location');gpsAccuracy=L.circle(ll,{radius:pos.coords.accuracy,color:'#2563eb',weight:1,fillOpacity:.10,interactive:false}).addTo(map);gpsMarker.bringToFront();}else{gpsMarker.setLatLng(ll);gpsAccuracy.setLatLng(ll).setRadius(pos.coords.accuracy);}if(gpsFit){gpsFit=false;const bounds=circle?circle.getBounds().extend(ll):L.latLngBounds([ll,ll]);if(pubMarker)bounds.extend(pubMarker.getLatLng());map.fitBounds(bounds,{padding:[30,30],maxZoom:17});toast('Your location is shown in blue');}},err=>{stopGPS();toast(err.code===1?'Location permission denied. Enable it in your browser settings.':'Could not get your location. Try again.',7000);},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});};
+function mapOnly(on){document.body.classList.toggle('map-only',on);$('mapRadius').hidden=!on;$('fullBtn').textContent=on?'✕':'⛶';$('fullBtn').setAttribute('aria-label',on?'Exit expanded map':'Expand map');requestAnimationFrame(fitCircle);}
+$('fullBtn').onclick=async()=>{const on=document.body.classList.contains('map-only');if(on){if(document.fullscreenElement&&document.exitFullscreen){try{await document.exitFullscreen();}catch{}}mapOnly(false);return;}mapOnly(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{}}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)mapOnly(false);});
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('confetti');c.replaceChildren();for(let i=0;i<60;i++){const el=document.createElement('i');el.style.left=Math.random()*100+'%';el.style.background=['#b91c1c','#166534','#d4a72c','#fff'][i%4];el.style.animationDelay=Math.random()*.8+'s';el.style.setProperty('--drift',Math.random()*160-80+'px');c.append(el);}setTimeout(()=>c.replaceChildren(),4500);}
+function showFinish(s,celebrate){cancelAnimationFrame(animationFrame);if(circle){circle.remove();circle=null;}if(!pubMarker){pubMarker=L.marker(s.reveal.coords).addTo(map);const label=document.createElement('span');label.textContent=s.reveal.name;pubMarker.bindPopup(label);}fitCircle();$('radiusDisplay').textContent='Santa has been found! 🎅';$('mapRadius').textContent='Santa has been found! 🎅';$('finishPub').textContent=s.reveal.name;$('finishStats').textContent=updateStats();if(!celebrated){celebrated=true;$('finish').hidden=false;if(celebrate){confetti();beep();}}}
+$('finishClose').onclick=()=>{$('finish').hidden=true;fitCircle();pubMarker?.openPopup();};
+// Public-domain Jingle Bells chorus, played as a short synthesised bell melody.
+let bellVoices=[];
+function stopBells(){for(const voice of bellVoices){try{voice.stop();}catch{}}bellVoices=[];}
+function beep(){
+ if(!enabled||!audio||audio.state!=='running')return false;
+ try{
+  stopBells();
+  const start=audio.currentTime+.035,beat=.32;
+  // E E E | E E E | E G C D E, with the original rhythmic phrasing.
+  const notes=[[64,0,1],[64,1,1],[64,2,2],[64,4,1],[64,5,1],[64,6,2],[64,8,1],[67,9,1],[60,10,1.5],[62,11.5,.5],[64,12,3]];
+  for(const [midi,offset,length] of notes){
+   const f=440*2**((midi-69)/12),t=start+offset*beat;
+   // A bright fundamental with two rapidly decaying, inharmonic bell partials.
+   for(const [ratio,volume,decay] of [[1,.13,1],[2.01,.035,.62],[3.01,.018,.36]]){
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    const duration=Math.max(.08,Math.min(length*beat*.98,.85)*decay);
+    osc.type='sine';osc.frequency.value=f*ratio;
+    gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(gain);gain.connect(audio.destination);
+    bellVoices.push(osc);osc.onended=()=>{osc.disconnect();gain.disconnect();bellVoices=bellVoices.filter(v=>v!==osc);};
+    osc.start(t);osc.stop(t+duration+.01);
+   }
+  }
+  return true;
+ }catch{stopBells();return false;}
+}
 function soundLabel(){const b=$('notifyBtn');b.textContent=enabled?'🔔 Sound on':'🔔 Sound off';b.setAttribute('aria-pressed',String(enabled));}
-$('notifyBtn').onclick=async()=>{if(enabled){enabled=false;soundLabel();toast('Sound turned off');return;}const b=$('notifyBtn');b.disabled=true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio unavailable');audio ||= new AC();await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Audio not allowed')),2500))]);if(audio.state!=='running')throw Error('Audio not running');enabled=true;soundLabel();if(!beep())throw Error('Could not play test sound');toast('Test chime played – check volume and silent mode.',4500);}catch{enabled=false;soundLabel();toast('Sound unavailable. Try opening in Safari.',7000);}finally{b.disabled=false;}};
-function alertNew(){toast('🎅 Santa has shrunk the radius!',12000);beep();try{navigator.vibrate?.([180,100,180]);}catch{}}
-async function apply(data,sig,notify){if(!data||!sig||data.length>2000||sig.length>200)return;try{if(!await crypto.subtle.verify(signAlg,key,un64(sig),enc.encode(data)))return;const s=JSON.parse(dec.decode(un64(data)));if(!validState(s,topic))return;if(state&&(s.revision<state.revision||(s.revision===state.revision&&s.time<=state.time)))return;const changed=state&&s.revision>state.revision;const redraw=!state||changed;state=s;writeStore('santa-player-'+topic,{data,sig});if(redraw)draw(s.center,s.radius);if(changed&&notify)alertNew();}catch{}}
-function reconnect(){clearTimeout(retryTimer);if(source)source.close();conn(state?'Reconnecting…':'Connecting…');const since='all';source=new EventSource('https://ntfy.sh/'+topic+'/sse?since='+encodeURIComponent(since));source.onopen=()=>{delay=1000;conn('● Live');};source.onmessage=e=>{const message=JSON.parse(e.data);if(message.event!=='message'||message.topic!==topic)return;chain=chain.then(async()=>{if(message.click){try{const u=new URL(message.click),p=new URLSearchParams(u.hash.slice(1));if(p.get('topic')===topic&&p.get('key')===pub)await apply(p.get('data'),p.get('sig'),message.time*1000>=opened-2000);}catch{}}lastMessage=message.id;}).catch(()=>{});};source.onerror=()=>{source.close();conn(state?'Offline – last known radius':'Connection lost – reconnecting…');retryTimer=setTimeout(reconnect,delay);delay=Math.min(delay*2,30000);};}
+$('notifyBtn').onclick=async()=>{if(enabled){enabled=false;stopBells();soundLabel();toast('Sound turned off');return;}const b=$('notifyBtn');b.disabled=true;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio unavailable');audio ||= new AC();await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Audio not allowed')),2500))]);if(audio.state!=='running')throw Error('Audio not running');enabled=true;soundLabel();if(!beep())throw Error('Could not play test sound');toast('Jingle Bells test – check volume and silent mode.',4500);}catch{enabled=false;soundLabel();toast('Sound unavailable. Try opening in Safari.',7000);}finally{b.disabled=false;}};
+function alertNew(){toast('🔔 Jingle Bells! Santa has shrunk the radius!',12000);beep();try{navigator.vibrate?.([180,100,180]);}catch{}}
+async function apply(data,sig,notify){if(!data||!sig||data.length>4000||sig.length>200)return;try{if(!await crypto.subtle.verify(signAlg,key,un64(sig),enc.encode(data)))return;const s=JSON.parse(dec.decode(un64(data)));if(!validState(s,topic))return;if(state&&(s.revision<state.revision||(s.revision===state.revision&&s.time<=state.time)||(state.ended&&!s.ended)))return;const previous=state,changed=!!previous&&s.revision>previous.revision,redraw=!previous||changed;state=s;writeStore('santa-player-'+topic,{data,sig});updateStats();if(s.ended){showFinish(s,notify&&(!previous||!previous.ended));return;}if(redraw)draw(s.center,s.radius,changed&&notify);if(changed&&notify&&s.radius<previous.radius)alertNew();}catch{}}
+
+function reconnect(){clearTimeout(retryTimer);if(source)source.close();lastHeartbeat=0;if(navigator.onLine===false){conn('Offline – last known map');return;}conn(state?'Reconnecting…':'Connecting…');const since='all';source=new EventSource('https://ntfy.sh/'+topic+'/sse?since='+encodeURIComponent(since));source.onopen=()=>{lastHeartbeat=Date.now();delay=1000;conn('● Live');};source.onmessage=e=>{lastHeartbeat=Date.now();let message;try{message=JSON.parse(e.data);}catch{return;}if(message.event!=='message'||message.topic!==topic)return;chain=chain.then(async()=>{if(message.click){try{const u=new URL(message.click),p=new URLSearchParams(u.hash.slice(1));if(p.get('topic')===topic&&p.get('key')===pub)await apply(p.get('data'),p.get('sig'),message.time*1000>=opened-2000);}catch{}}lastMessage=message.id;}).catch(()=>{});};source.onerror=()=>{source.close();lastHeartbeat=0;conn(state?'Offline – last known map':'Connection lost – reconnecting…');retryTimer=setTimeout(reconnect,delay);delay=Math.min(delay*2,30000);};}
+setInterval(()=>{if(lastHeartbeat&&Date.now()-lastHeartbeat>110000){lastHeartbeat=0;reconnect();}},15000);window.addEventListener('offline',()=>{source?.close();lastHeartbeat=0;clearTimeout(retryTimer);conn('Offline – last known map');});
 async function start(){if(!topic||!/^santa-[A-Za-z0-9_-]{32}$/.test(topic)||!pub){conn('Ask Santa for the unique players’ link.');$('notifyBtn').hidden=true;return;}try{key=await crypto.subtle.importKey('raw',un64(pub),alg,false,['verify']);}catch{conn('Invalid game link. Ask Santa for a new one.');return;}$('notifyBtn').hidden=false;const cached=readStore('santa-player-'+topic);if(cached)await apply(cached.data,cached.sig,false);await apply(params.get('data'),params.get('sig'),false);reconnect();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(audio&&enabled)audio.resume().catch(()=>{});reconnect();}});window.addEventListener('online',reconnect);}
 start();
 
