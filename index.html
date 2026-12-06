@@ -1,42 +1,104 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Ou est le Santa</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>* { box-sizing: border-box; }
-body { margin:0; font-family: Arial,sans-serif; background:#d9d9d9; color:#222; }
-#map { height:75vh; width:100%; }
-#controls { padding:10px; background:#f0f0f0; }
-input { width:100%; padding:10px; font:16px Arial,sans-serif; margin-bottom:5px; border:1px solid #aaa; border-radius:6px; }
-button { width:100%; padding:12px; margin-top:5px; font:bold 16px Arial,sans-serif; border-radius:6px; cursor:pointer; border:none; color:white; }
-button:disabled { opacity:.5; cursor:default; }
-#updateBtn, #loginBtn, #logoutBtn { background:#333; }
-#shrinkBtn { background:#16a34a; }
-#notifyBtn { background:#2563eb; }
-#radiusDisplay { margin-top:8px; text-align:center; font-size:24px; font-family:'Mountains of Christmas',cursive; }
-#suggestions { background:white; border-radius:8px; max-height:200px; overflow-y:auto; margin-bottom:5px; }
-.suggestion-item { color:#222; background:white; text-align:left; font-weight:normal; margin:0; border-bottom:1px solid #ddd; border-radius:0; }
-.suggestion-item:hover { background:#eee; }
-.hidden, [hidden] { display:none !important; }
-#status, #connection, #updated { text-align:center; font-size:13px; margin:6px 0; overflow-wrap:anywhere; }
-#alert { background:#fbe3e3; color:#a51e24; text-align:center; padding:9px; border-radius:6px; font-weight:bold; margin:5px 0; }
-#loginForm { max-width:480px; margin:auto; }
-#playerTitle { text-align:center; font-family:'Mountains of Christmas',cursive; color:#a51e24; font-size:28px; margin:0; }
-#playerLink { display:block; text-align:center; font-size:14px; margin-top:8px; }
-
-#shareBtn,#retryBtn,#refreshBtn{background:#333} #copyUpdateBtn{background:#b91c1c} #newBtn{background:#555} #gameInfo{margin-top:8px; font-size:13px; overflow-wrap:anywhere} #gameInfo a{color:#1746a0} #map{height:75vh;height:75dvh} #notifyBtn{background:#2563eb} .note{font-size:13px;text-align:center;margin:7px 0}</style></head><body><div id="controls">
-<input id="locationInput" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div>
-<button id="updateBtn" disabled>Set Pub Location</button><button id="shrinkBtn" disabled>Shrink Radius</button>
-<div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="status" role="status">Select a pub to start a game.</div><div class="note" style="color:#666">Live multiplayer v4</div>
-<button id="retryBtn" hidden>Retry sending update</button><div id="gameInfo" hidden><button id="shareBtn">Copy Players' Link</button><button id="copyUpdateBtn">Copy Game Update</button><a id="playerLink" target="_blank" rel="noopener noreferrer">Open players' website</a><details style="margin-top:8px"><summary style="cursor:pointer">More game options</summary><button id="refreshBtn">Resend current circle</button></details></div></div><div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Ou est le Santa</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>
+* {box-sizing:border-box}
+html,body {margin:0;width:100%;height:100%;overflow:hidden}
+body {height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f6f5f1;color:#27352e;font-family:Arial,sans-serif}
+#controls {position:relative;z-index:1000;flex:0 0 auto;padding:12px 20px 10px;background:#fbfaf7;border-bottom:1px solid #deded6;box-shadow:0 2px 8px #0001}
+.top {display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1600px;margin:0 auto 10px}
+.brand {display:flex;align-items:center;gap:10px;min-width:0}
+.brand-icon {font-size:29px;line-height:1}
+h1 {margin:0;color:#a51e24;font:700 29px/1.05 'Mountains of Christmas',cursive}
+.subtitle {font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#637268;margin-top:4px}
+#radiusDisplay {font:700 30px/1.1 'Mountains of Christmas',cursive;color:#8e2025;white-space:nowrap;text-align:right}
+.toolbar {display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1600px;margin:auto}
+.search-group {display:flex;align-items:center;gap:7px;flex:1 1 410px;min-width:0}
+.search-wrap {flex:1;position:relative;min-width:0}
+input {width:100%;min-width:0;min-height:42px;padding:10px 11px;font:16px Arial,sans-serif;border:1px solid #c9cec8;border-radius:7px;background:white;color:#222}
+button,.action-link {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px;padding:9px 13px;font:600 13px/1.2 Arial,sans-serif;border:1px solid transparent;border-radius:7px;cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap}
+button:disabled {opacity:.45;cursor:default}
+button:not(:disabled):hover,.action-link:hover {filter:brightness(.93)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #b89a55;outline-offset:2px}
+#updateBtn {background:#36483e;color:white}
+#shrinkBtn {background:#166534;color:white}
+#copyUpdateBtn {background:#b91c1c;color:white}
+#shareBtn,#playerLink,#refreshBtn {background:white;color:#304337;border-color:#c9cec8}
+#retryBtn {background:#a51e24;color:white}
+#gameInfo {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#suggestions {position:absolute;z-index:1100;top:calc(100% + 4px);left:0;right:0;background:white;border-radius:8px;max-height: min(230px,40dvh);overflow:auto;box-shadow:0 3px 12px #0003}
+#suggestions:empty {display:none}
+.suggestion-item {display:block;width:100%;min-height:42px;text-align:left;white-space:normal;color:#222;background:white;font-weight:normal;border:none;border-bottom:1px solid #eee;border-radius:0}
+.status-row {display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1600px;margin:8px auto 0;min-height:16px}
+#status {font-size:12px;color:#53665a;overflow-wrap:anywhere}
+.version {font-size:10px;color:#68736c;white-space:nowrap}
+details {position:relative}
+summary {min-height:42px;padding:11px 8px;cursor:pointer;color:#53665a;font-size:13px;white-space:nowrap}
+.options-panel {position:absolute;right:0;top:100%;z-index:1100;background:white;border:1px solid #ddd;border-radius:8px;padding:7px;box-shadow:0 3px 12px #0002}
+#map {flex:1 1 0;min-height:0;width:100%}
+[hidden],.hidden {display:none!important}
+@media(max-width:850px){
+ #controls {padding:9px 11px 8px}
+ .toolbar {gap:6px}
+ .search-group {flex:1 1 100%}
+ #gameInfo {gap:6px}
+ h1 {font-size:25px}
+ #radiusDisplay {font-size:25px}
+ .top {margin-bottom:8px}
+}
+@media(max-width:520px){
+ .brand-icon {font-size:23px}.brand {gap:5px}
+ h1 {font-size:22px}.subtitle {font-size:9px}
+ #radiusDisplay {font-size:23px}
+ .top {gap:5px}
+ .search-group {gap:6px}
+ button,.action-link {min-height:44px;padding:9px 10px;font-size:12px}
+ #shrinkBtn {flex:1 1 100%}
+ #gameInfo {display:grid;grid-template-columns:1fr 1fr;flex:1 1 100%;gap:6px}
+ #playerLink {min-height:34px}summary {min-height:34px;padding:8px 6px;text-align:right;font-size:12px}
+ .version {font-size:9px}
+}
+#hostStats {font-size:11px;color:#637268;margin-top:3px;text-align:right;white-space:nowrap}
+#endBtn {background:#a51e24;color:white}
+.options-panel {display:grid;gap:6px;min-width:180px}
+.options-panel button {width:100%}
+</style></head><body>
+<header id="controls">
+ <div class="top">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">🎅</span><div><h1>Ou est le Santa</h1><div class="subtitle">Santa's control panel</div></div></div>
+  <div><div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="hostStats">Hunt not started</div></div>
+ </div>
+ <div class="toolbar">
+  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div></div><button id="updateBtn" disabled>Set Pub Location</button></div>
+  <button id="shrinkBtn" disabled>Shrink Radius</button>
+  <button id="retryBtn" hidden>Retry sending update</button>
+  <div id="gameInfo" hidden>
+   <button id="shareBtn">Copy Players' Link</button><button id="copyUpdateBtn">🎄 Copy Game Update</button>
+   <a class="action-link" id="playerLink" target="_blank" rel="noopener noreferrer">Open players' map ↗</a>
+   <details><summary>More options</summary><div class="options-panel"><button id="refreshBtn">Resend current circle</button><button id="endBtn">End Game</button></div></details>
+  </div>
+ </div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v7</div></div>
+</header>
+<div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
-const map=L.map('map').setView([51.5074,-.1278],13);
+const map=L.map('map',{zoomSnap:.25,zoomDelta:.5}).setView([51.5074,-.1278],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
-let circle;
-function draw(center,radius){if(circle)circle.remove();circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);map.invalidateSize();map.fitBounds(circle.getBounds(),{padding:[40,40],maxZoom:19,animate:false});$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;}
+let circle,resizeTimer,animationFrame;
+function fitCircle(){map.invalidateSize({pan:false});if(circle)map.fitBounds(circle.getBounds(),{padding:[24,24],maxZoom:19,animate:false});}
+function draw(center,radius,animate=false){cancelAnimationFrame(animationFrame);$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;
+ if(!circle){circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);fitCircle();return;}
+ const from=circle.getLatLng(),r0=circle.getRadius();
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){circle.setLatLng(center).setRadius(radius);fitCircle();return;}
+ const t0=performance.now();const step=now=>{const t=Math.min(1,(now-t0)/450),e=1-(1-t)**3;circle.setLatLng([from.lat+(center[0]-from.lat)*e,from.lng+(center[1]-from.lng)*e]).setRadius(r0+(radius-r0)*e);if(t<1)animationFrame=requestAnimationFrame(step);else fitCircle();};animationFrame=requestAnimationFrame(step);
+}
+if(window.ResizeObserver){new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);}).observe($('map'));}else{window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);});}
 function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 async function copyText(value){try{await navigator.clipboard.writeText(value);return true}catch{prompt('Copy this text:',value);return false}}
+function duration(ms){const t=Math.max(0,Math.floor(ms/1000));return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');}
 function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)}
 const R = 6371000;
 const rad = x => x * Math.PI / 180;
@@ -79,19 +141,31 @@ function shrink(center,pub,radius) {
 }
 
 const storageKey='santa-ntfy-host-v1';
-let game=readStore(storageKey), draft=null,busy=false,timer,searchAbort;
+let game=readStore(storageKey), draft=null,busy=false,timer,searchAbort,shrinkLock=0,staleTab=false;
+function startOf(s){return s?.startedAt??(s?.revision===0?s.time:null);}
+function countOf(s){return s?Math.max(0,s.revision-(s.ended?1:0)):0;}
+function updateStats(){const s=game?.state;if(!s)return;const start=startOf(s);$('hostStats').textContent=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${countOf(s)} shrinks${s.ended?' · Finished':''}`;}
+setInterval(updateStats,1000);
+window.addEventListener('storage',e=>{if(e.key===storageKey){staleTab=true;status('Game changed in another tab. Reload this tab before using the controls.');controls();}});
 function status(s){$('status').textContent=s;}
 function persist(){return writeStore(storageKey,game)}
 function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
-function controls(){const active=!!game?.state;$('locationInput').disabled=busy||!!game?.pending;$('updateBtn').disabled=busy||!!game?.pending||!draft;$('shrinkBtn').disabled=busy||!!game?.pending||!active||!!draft||game.state.radius<=1;$('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy;$('gameInfo').hidden=!active;$('shareBtn').disabled=busy||!!game?.pending||!active;$('copyUpdateBtn').disabled=busy||!!game?.pending||!active;$('refreshBtn').disabled=busy||!!game?.pending||!active;if(active){$('playerLink').href=playerURL(game).href;}}
-async function sendPending(){if(busy||!game?.pending)return;busy=true;controls();const s=game.pending;try{
+function controls(){const active=!!game?.state,blocked=busy||staleTab||!!game?.pending,ended=!!game?.state?.ended;
+ $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;
+ $('shrinkBtn').disabled=blocked||!active||!!draft||ended||game.state.radius<=1||Date.now()<shrinkLock;
+ $('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy||staleTab;
+ $('gameInfo').hidden=!active;for(const id of ['shareBtn','copyUpdateBtn','refreshBtn'])$(id).disabled=blocked||!active;
+ $('endBtn').disabled=blocked||!active||ended||!!draft;
+ if(active){$('playerLink').href=playerURL(game).href;updateStats();}}
+
+async function sendPending(){if(busy||staleTab||!game?.pending)return;busy=true;controls();const s=game.pending;try{
  const key=await crypto.subtle.importKey('jwk',game.privateKey,alg,false,['sign']);
  const data=b64(enc.encode(JSON.stringify(s))),sig=b64(await crypto.subtle.sign(signAlg,key,enc.encode(data)));
  const click=playerURL(game);const params=new URLSearchParams(click.hash.slice(1));params.set('data',data);params.set('sig',sig);click.hash=params.toString();
- const message=game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
+ const message=s.ended?'Santa has been found! Merry Christmas!':game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
  const res=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:game.topic,title:'Ou est le Santa 🎅',message,click:click.href,priority:3}) ,signal:AbortSignal.timeout(15000)});
  if(!res.ok)throw Error('ntfy returned '+res.status);
- game.state=s;game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius);status(stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
+ const previous=game.state;game.state=s;game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius,!!previous&&s.radius<previous.radius);if(previous&&s.radius<previous.radius){shrinkLock=Date.now()+1500;setTimeout(controls,1550);}status(s.ended?'Hunt ended – pub revealed to players.':stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
 $('retryBtn').onclick=sendPending;
 $('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();controls();try{
@@ -99,23 +173,25 @@ $('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.stat
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
  const privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey);
- const center=initial(draft.pub);game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,state:null,pending:{topic,revision:0,center,radius:2000,time:Date.now()}};persist();
+ const center=initial(draft.pub),now=Date.now();game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,state:null,pending:{topic,revision:0,center,radius:2000,time:now,startedAt:now}};persist();
  }catch(e){status('Unable to start: '+e.message);}finally{busy=false;controls();}if(game?.pending)await sendPending();};
-$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:Date.now()};persist();await sendPending();}catch(e){status(e.message);}};
+$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:Date.now(),startedAt:startOf(game.state)};persist();await sendPending();}catch(e){status(e.message);}};
+$('endBtn').onclick=async()=>{if($('endBtn').disabled)return;if(!confirm('End the hunt and reveal the pub name and location to ALL players? This cannot be undone.'))return;const now=Date.now();game.pending={...game.state,revision:game.state.revision+1,time:now,startedAt:startOf(game.state),ended:true,endedAt:now,reveal:{name:game.name.slice(0,300),coords:game.pub}};persist();await sendPending();};
 $('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:Date.now()};persist();await sendPending();};
 $('shareBtn').onclick=async()=>{if(await copyText(playerURL(game).href))status('Players’ link copied – paste it into Microsoft Teams.');};
 function gameUpdateMessage(g){
  const radius=Math.round(g.state.radius).toLocaleString('en-GB');
  const link=playerURL(g).href;
- if(g.state.revision===0) return `🎅 THE SANTA HUNT HAS BEGUN!\n\nThe starting search radius is ${radius}m.\n\nFind Santa! 🍻\n\n🔗 Live map: ${link}`;
- return `🎅 SANTA IS GETTING CLOSER!\n\nThe search radius has shrunk to ${radius}m.\n\nTime to narrow down your search! 🍻\n\n🔗 Live map: ${link}`;
+ if(g.state.ended){const start=startOf(g.state),elapsed=start===null?'':`\n⏱️ Hunt duration: ${duration(g.state.endedAt-start)}`;return `🎅🎄 SANTA HAS BEEN FOUND! 🎄🎅\n\nThe Christmas hunt is over! 🍻\n\n📍 ${g.state.reveal.name}${elapsed}\n🔔 Radius shrinks: ${countOf(g.state)}\n\nMerry Christmas, everyone!\n\n🔗 Live Santa tracker: ${link}`;}
+ if(g.state.revision===0) return `🎅🎄 HO HO HO... WHERE'S SANTA? 🎄🎅\n\nSanta has swapped his sleigh for a seat in the pub!\n\n📍 Starting search radius: ${radius}m\n\nSanta's hiding somewhere inside the red circle. Get your skates on — there's a Christmas drink waiting!\n\n🔗 Live Santa tracker: ${link}`;
+ return `🔔 JINGLE BELLS, SANTA'S NEAR! 🔔\n\nThe Christmas hunt is heating up! 🎄\n\n📍 New search radius: ${radius}m\n\n🔗 Live Santa tracker: ${link}`;
 }
 $('copyUpdateBtn').onclick=async()=>{
  if($('copyUpdateBtn').disabled||!game?.state)return;
  if(await copyText(gameUpdateMessage(game)))status('Game update copied – paste it into Microsoft Teams.');
 };
 $('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
-if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
+if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':game.state.ended?'Hunt ended – pub revealed to players.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
 controls();
 
 </script></body></html>
