@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible {
 #updateBtn {background:#36483e;color:white}
 #shrinkBtn {background:#166534;color:white}
 #copyUpdateBtn {background:#b91c1c;color:white}
-#shareBtn,#playerLink,#refreshBtn {background:white;color:#304337;border-color:#c9cec8}
+#shareBtn,#refreshBtn,#undoBtn {background:white;color:#304337;border-color:#c9cec8}
 #retryBtn {background:#a51e24;color:white}
 #gameInfo {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #suggestions {position:absolute;z-index:1100;top:calc(100% + 4px);left:0;right:0;background:white;border-radius:8px;max-height: min(230px,40dvh);overflow:auto;box-shadow:0 3px 12px #0003}
@@ -52,7 +52,8 @@ summary {min-height:42px;padding:11px 8px;cursor:pointer;color:#53665a;font-size
  button,.action-link {min-height:44px;padding:9px 10px;font-size:12px}
  #shrinkBtn {flex:1 1 100%}
  #gameInfo {display:grid;grid-template-columns:1fr 1fr;flex:1 1 100%;gap:6px}
- #playerLink {min-height:34px}summary {min-height:34px;padding:8px 6px;text-align:right;font-size:12px}
+ #gameInfo details {grid-column:1 / -1;justify-self:end}
+ summary {min-height:34px;padding:8px 6px;text-align:right;font-size:12px}
  .version {font-size:9px}
 }
 #hostStats {font-size:11px;color:#637268;margin-top:3px;text-align:right;white-space:nowrap}
@@ -71,11 +72,10 @@ summary {min-height:42px;padding:11px 8px;cursor:pointer;color:#53665a;font-size
   <button id="retryBtn" hidden>Retry sending update</button>
   <div id="gameInfo" hidden>
    <button id="shareBtn">Copy Players' Link</button><button id="copyUpdateBtn">🎄 Copy Game Update</button>
-   <a class="action-link" id="playerLink" target="_blank" rel="noopener noreferrer">Open players' map ↗</a>
-   <details><summary>More options</summary><div class="options-panel"><button id="refreshBtn">Resend current circle</button><button id="endBtn">End Game</button></div></details>
+   <details><summary>More options</summary><div class="options-panel"><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v7</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v11</div></div>
 </header>
 <div id="map"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
@@ -143,7 +143,10 @@ function shrink(center,pub,radius) {
 const storageKey='santa-ntfy-host-v1';
 let game=readStore(storageKey), draft=null,busy=false,timer,searchAbort,shrinkLock=0,staleTab=false;
 function startOf(s){return s?.startedAt??(s?.revision===0?s.time:null);}
-function countOf(s){return s?Math.max(0,s.revision-(s.ended?1:0)):0;}
+function countOf(s){return s?(Number.isSafeInteger(s.shrinkCount)?s.shrinkCount:Math.max(0,s.revision-(s.ended?1:0))):0;}
+function nextTime(s){return Math.max(Date.now(),(s?.time??0)+1);}
+function historyOf(g){return Array.isArray(g?.history)?g.history:[];}
+function undoTarget(g){const prev=historyOf(g).at(-1);return prev&&g.state&&prev.radius>g.state.radius&&countOf(g.state)>0&&distance(prev.center,g.pub)<=prev.radius&&distance(prev.center,g.state.center)+g.state.radius<=prev.radius+1e-6?prev:null;}
 function updateStats(){const s=game?.state;if(!s)return;const start=startOf(s);$('hostStats').textContent=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${countOf(s)} shrinks${s.ended?' · Finished':''}`;}
 setInterval(updateStats,1000);
 window.addEventListener('storage',e=>{if(e.key===storageKey){staleTab=true;status('Game changed in another tab. Reload this tab before using the controls.');controls();}});
@@ -156,16 +159,25 @@ function controls(){const active=!!game?.state,blocked=busy||staleTab||!!game?.p
  $('retryBtn').hidden=!game?.pending;$('retryBtn').disabled=busy||staleTab;
  $('gameInfo').hidden=!active;for(const id of ['shareBtn','copyUpdateBtn','refreshBtn'])$(id).disabled=blocked||!active;
  $('endBtn').disabled=blocked||!active||ended||!!draft;
- if(active){$('playerLink').href=playerURL(game).href;updateStats();}}
+ $('undoBtn').disabled=blocked||!active||ended||!!draft||!undoTarget(game);
+ $('undoBtn').title=undoTarget(game)?'Restore the previous circle':'No earlier shrink saved for this game';
+ if(active){updateStats();}}
 
 async function sendPending(){if(busy||staleTab||!game?.pending)return;busy=true;controls();const s=game.pending;try{
  const key=await crypto.subtle.importKey('jwk',game.privateKey,alg,false,['sign']);
  const data=b64(enc.encode(JSON.stringify(s))),sig=b64(await crypto.subtle.sign(signAlg,key,enc.encode(data)));
  const click=playerURL(game);const params=new URLSearchParams(click.hash.slice(1));params.set('data',data);params.set('sig',sig);click.hash=params.toString();
- const message=s.ended?'Santa has been found! Merry Christmas!':game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
+ const message=s.ended?'Santa has been found! Merry Christmas!':game.state?.revision===s.revision?`Current search radius: ${Math.round(s.radius)} m.`:s.action==='undo'?`Correction: search radius restored to ${Math.round(s.radius)} m.`:s.revision===0?'The hunt has started! Radius: 2,000 m.':`Santa has shrunk the radius to ${Math.round(s.radius)} m!`;
  const res=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:game.topic,title:'Ou est le Santa 🎅',message,click:click.href,priority:3}) ,signal:AbortSignal.timeout(15000)});
  if(!res.ok)throw Error('ntfy returned '+res.status);
- const previous=game.state;game.state=s;game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius,!!previous&&s.radius<previous.radius);if(previous&&s.radius<previous.radius){shrinkLock=Date.now()+1500;setTimeout(controls,1550);}status(s.ended?'Hunt ended – pub revealed to players.':stored?'Live – circle sent to players.':'Live – browser storage unavailable; keep this tab open.');
+ const previous=game.state;
+ // Commit history only after a successful broadcast. A retry/resync cannot add or remove history twice.
+ if(previous&&s.revision>previous.revision&&!s.ended){
+  game.history=historyOf(game);
+  if(s.action==='undo')game.history.pop();
+  else if(s.radius<previous.radius)game.history.push({center:[...previous.center],radius:previous.radius});
+ }
+ game.state=s;game.signed={data,sig,revision:s.revision,time:s.time};game.pending=null;const stored=persist();draft=null;$('locationInput').value=game.name;draw(s.center,s.radius,!!previous&&s.radius<previous.radius);if(previous&&s.radius<previous.radius){shrinkLock=Date.now()+1500;setTimeout(controls,1550);}status(s.ended?'Hunt ended – pub revealed to players.':!stored?'Live – browser storage unavailable; keep this tab open.':s.action==='undo'&&previous?.revision!==s.revision?'Live – last shrink undone; players’ maps corrected.':'Live – circle sent to players.');
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
 $('retryBtn').onclick=sendPending;
 $('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();controls();try{
@@ -173,16 +185,33 @@ $('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.stat
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
  const privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey);
- const center=initial(draft.pub),now=Date.now();game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,state:null,pending:{topic,revision:0,center,radius:2000,time:now,startedAt:now}};persist();
+ const center=initial(draft.pub),now=Date.now();game={topic,publicKey,privateKey,pub:draft.pub,name:draft.name,history:[],state:null,pending:{topic,revision:0,center,radius:2000,time:now,startedAt:now,shrinkCount:0,action:'start'}};persist();
  }catch(e){status('Unable to start: '+e.message);}finally{busy=false;controls();}if(game?.pending)await sendPending();};
-$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:Date.now(),startedAt:startOf(game.state)};persist();await sendPending();}catch(e){status(e.message);}};
-$('endBtn').onclick=async()=>{if($('endBtn').disabled)return;if(!confirm('End the hunt and reveal the pub name and location to ALL players? This cannot be undone.'))return;const now=Date.now();game.pending={...game.state,revision:game.state.revision+1,time:now,startedAt:startOf(game.state),ended:true,endedAt:now,reveal:{name:game.name.slice(0,300),coords:game.pub}};persist();await sendPending();};
-$('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:Date.now()};persist();await sendPending();};
+$('shrinkBtn').onclick=async()=>{if($('shrinkBtn').disabled)return;try{const n=shrink(game.state.center,game.pub,game.state.radius);if(!n)return;game.pending={topic:game.topic,revision:game.state.revision+1,center:n.center,radius:n.radius,time:nextTime(game.state),startedAt:startOf(game.state),shrinkCount:countOf(game.state)+1,action:'shrink'};persist();await sendPending();}catch(e){status(e.message);}};
+$('undoBtn').onclick=async()=>{
+ if($('undoBtn').disabled)return;const prev=undoTarget(game);if(!prev)return;
+ if(!confirm(`Undo the last shrink and restore the ${Math.round(prev.radius).toLocaleString('en-GB')} m circle for all players?`))return;
+ if($('undoBtn').disabled)return;
+ game.pending={topic:game.topic,revision:game.state.revision+1,center:[...prev.center],radius:prev.radius,time:nextTime(game.state),startedAt:startOf(game.state),shrinkCount:countOf(game.state)-1,action:'undo'};
+ persist();await sendPending();
+};
+$('endBtn').onclick=async()=>{
+ if($('endBtn').disabled)return;
+ const answer=prompt('End the Christmas hunt? This will reveal the pub’s exact name and location to ALL players. It cannot be undone. Type END (in capitals) to confirm.');
+ if(answer!=='END'||$('endBtn').disabled)return;
+ const now=nextTime(game.state);game.pending={...game.state,revision:game.state.revision+1,time:now,startedAt:startOf(game.state),shrinkCount:countOf(game.state),action:'end',ended:true,endedAt:now,reveal:{name:game.name.slice(0,300),coords:game.pub}};persist();await sendPending();
+};
+$('refreshBtn').onclick=async()=>{if($('refreshBtn').disabled)return;game.pending={...game.state,time:nextTime(game.state)};persist();await sendPending();};
 $('shareBtn').onclick=async()=>{if(await copyText(playerURL(game).href))status('Players’ link copied – paste it into Microsoft Teams.');};
 function gameUpdateMessage(g){
  const radius=Math.round(g.state.radius).toLocaleString('en-GB');
- const link=playerURL(g).href;
+ const u=playerURL(g);
+ // A clue link requests a celebration even if the player already saw this revision.
+ if(g.state.revision>0){u.searchParams.set('update',String(g.state.revision));
+  if(g.signed?.revision===g.state.revision&&g.signed?.time===g.state.time){const p=new URLSearchParams(u.hash.slice(1));p.set('data',g.signed.data);p.set('sig',g.signed.sig);u.hash=p.toString();}}
+ const link=u.href;
  if(g.state.ended){const start=startOf(g.state),elapsed=start===null?'':`\n⏱️ Hunt duration: ${duration(g.state.endedAt-start)}`;return `🎅🎄 SANTA HAS BEEN FOUND! 🎄🎅\n\nThe Christmas hunt is over! 🍻\n\n📍 ${g.state.reveal.name}${elapsed}\n🔔 Radius shrinks: ${countOf(g.state)}\n\nMerry Christmas, everyone!\n\n🔗 Live Santa tracker: ${link}`;}
+ if(g.state.action==='undo') return `🎅 Quick correction!\n\nThe previous search circle has been restored.\n\n📍 Search radius: ${radius}m\n\n🔗 Live Santa tracker: ${link}`;
  if(g.state.revision===0) return `🎅🎄 HO HO HO... WHERE'S SANTA? 🎄🎅\n\nSanta has swapped his sleigh for a seat in the pub!\n\n📍 Starting search radius: ${radius}m\n\nSanta's hiding somewhere inside the red circle. Get your skates on — there's a Christmas drink waiting!\n\n🔗 Live Santa tracker: ${link}`;
  return `🔔 JINGLE BELLS, SANTA'S NEAR! 🔔\n\nThe Christmas hunt is heating up! 🎄\n\n📍 New search radius: ${radius}m\n\n🔗 Live Santa tracker: ${link}`;
 }
