@@ -1,4 +1,14 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Où est La Santa ? – Players</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet"><style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Où est La Santa ? – Players</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext x='32' y='49' text-anchor='middle' font-size='52'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
 * { box-sizing: border-box; }
 html,body { margin:0; width:100%; height:100%; overflow:hidden; }
 body { display:flex; flex-direction:column; height:100vh; height:100dvh; font-family:Arial,sans-serif; color:#222; background:#165334; }
@@ -36,7 +46,7 @@ body.map-only #controls{display:none}
 @keyframes snowfall {0%{transform:translate(0,-10px) rotate(0deg);opacity:0} 12%{opacity:.96} 85%{opacity:.8} 100%{transform:translate(var(--drift),110vh) rotate(240deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#confetti,#snow{display:none}}
 
-/* Christmas player styling: real festive font and lightweight vector decoration. */
+/* Christmas player styling */
 body {background:#073e24;}
 #controls {isolation:isolate;padding:calc(9px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 110%,#126032 0%,#084a29 48%,#04351e 100%);border:0;box-shadow:none;}
 #controls::after {content:'';position:absolute;z-index:1;bottom:-8px;left:0;width:100%;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 14' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q35 -1 70 5 T140 5 T210 5 T280 5 T350 5 Q375 1 400 5 L400 10 Q365 13 330 10 T260 10 T190 10 T120 10 T50 10 Q25 13 0 10 Z' fill='%23f8fcff'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 2px 1px #0002);}
@@ -57,50 +67,326 @@ body.map-only #alert{top:59px;}
 #map .leaflet-control-zoom {margin-top:18px;}
 @media(min-width:700px){#controls{padding-top:12px;padding-bottom:15px;} .headline{flex-direction:row;gap:24px;} #playerTitle{font-size:45px;} #radiusDisplay{font-size:34px;}}
 @media(max-width:350px){#playerTitle{font-size:29px;} .meta{gap:3px 6px;}#stats,#connection,#lastUpdated{font-size:10px;} .pine{opacity:.65;}}
-</style></head><body><header id="controls"><svg class="pine pine-left" aria-hidden="true" viewBox="0 0 110 110" fill="none"><g stroke-linecap="round"><path d="M-5 0 Q32 35 35 94M0 7 Q43 11 92 35M8 0 Q30 21 65 47" stroke="#735f39" stroke-width="3"/><g stroke="#729c68" stroke-width="2"><path d="M12 18L0 36M15 23L29 6M20 32L4 53M24 39L42 20M28 50L10 71M31 61L49 41M34 73L17 88M35 82L49 65M23 12L15 0M35 16L32 0M43 20L49 5M52 23L45 39M60 26L65 9M70 30L68 44M81 33L88 18"/></g><g stroke="#a2bd89" stroke-width="1.7"><path d="M8 13L0 24M17 27L7 45M23 35L35 19M27 46L18 65M32 57L40 48M34 68L25 81M20 11L9 4M39 18L28 5M47 21L50 12M56 25L54 34M72 30L79 24"/></g><path d="M-2 4Q17 8 27 23M6 2Q32 3 45 13M9 32L17 43M35 19L51 23" stroke="#f6fbf7" stroke-width="5" opacity=".9"/><g fill="#d82c34" stroke="#8d1720" stroke-width=".7"><circle cx="24" cy="15" r="5"/><circle cx="34" cy="21" r="4.5"/><circle cx="24" cy="26" r="4"/></g><g fill="#ffb1a3"><circle cx="22" cy="13" r="1.3"/><circle cx="32" cy="19" r="1.2"/></g><g fill="#ffe7a0"><circle cx="13" cy="48" r="2.8"/><circle cx="56" cy="25" r="2.8"/><circle cx="37" cy="67" r="2.2"/></g></g></svg><svg class="pine pine-right" aria-hidden="true" viewBox="0 0 110 110" fill="none"><g stroke-linecap="round"><path d="M-5 0 Q32 35 35 94M0 7 Q43 11 92 35M8 0 Q30 21 65 47" stroke="#735f39" stroke-width="3"/><g stroke="#729c68" stroke-width="2"><path d="M12 18L0 36M15 23L29 6M20 32L4 53M24 39L42 20M28 50L10 71M31 61L49 41M34 73L17 88M35 82L49 65M23 12L15 0M35 16L32 0M43 20L49 5M52 23L45 39M60 26L65 9M70 30L68 44M81 33L88 18"/></g><g stroke="#a2bd89" stroke-width="1.7"><path d="M8 13L0 24M17 27L7 45M23 35L35 19M27 46L18 65M32 57L40 48M34 68L25 81M20 11L9 4M39 18L28 5M47 21L50 12M56 25L54 34M72 30L79 24"/></g><path d="M-2 4Q17 8 27 23M6 2Q32 3 45 13M9 32L17 43M35 19L51 23" stroke="#f6fbf7" stroke-width="5" opacity=".9"/><g fill="#d82c34" stroke="#8d1720" stroke-width=".7"><circle cx="24" cy="15" r="5"/><circle cx="34" cy="21" r="4.5"/><circle cx="24" cy="26" r="4"/></g><g fill="#ffb1a3"><circle cx="22" cy="13" r="1.3"/><circle cx="32" cy="19" r="1.2"/></g><g fill="#ffe7a0"><circle cx="13" cy="48" r="2.8"/><circle cx="56" cy="25" r="2.8"/><circle cx="37" cy="67" r="2.2"/></g></g></svg>
-<div class="headline"><h1 id="playerTitle">Où est La Santa ?</h1><div id="radiusDisplay">Waiting for Santa…</div></div>
-<div class="meta"><div id="stats" hidden></div><div id="connection" role="status">Connecting…</div><div id="lastUpdated" hidden></div></div></header>
-<main id="mapWrap"><div id="map"></div><div id="mapTools"><button id="gpsBtn" aria-label="Show my location" aria-pressed="false" title="Show my location"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><button id="fullBtn" aria-label="Expand map" title="Expand map">⛶</button></div><div id="mapRadius" hidden></div><div id="alert" role="status" aria-live="polite" hidden></div><div id="finish" hidden><section id="finishCard" role="dialog" aria-label="Santa has been found"><div style="font-size:36px">🎅 🎄 🍻</div><h2>SANTA HAS BEEN FOUND!</h2><p>The Christmas hunt is over!</p><p id="finishPub"></p><p id="finishStats"></p><strong>Merry Christmas, everyone!</strong><br><button id="finishClose">Show pub on map</button></section></div></main><div id="confetti" aria-hidden="true"></div><div id="snow" aria-hidden="true"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
+
+#shareLocationBtn{position:absolute;bottom:27px;left:10px;z-index:800;border:1px solid #c9d7cb;background:#fff;color:#165334;border-radius:9px;padding:10px 12px;font:700 12px Arial,sans-serif;box-shadow:0 2px 8px #0002;max-width:calc(100% - 20px);text-align:left;}
+#shareLocationBtn[aria-pressed="true"]{background:#165334;color:white;}
+#shareLocationBtn:disabled{opacity:.7;}
+#shareLocationBtn small{display:block;font-weight:400;margin-top:3px;}
+</style>
+</head>
+<body>
+<header id="controls">
+
+<svg class="pine pine-left" aria-hidden="true" viewBox="0 0 110 110" fill="none">
+<g stroke-linecap="round">
+<path d="M-5 0 Q32 35 35 94M0 7 Q43 11 92 35M8 0 Q30 21 65 47" stroke="#735f39" stroke-width="3"/>
+<g stroke="#729c68" stroke-width="2"><path d="M12 18L0 36M15 23L29 6M20 32L4 53M24 39L42 20M28 50L10 71M31 61L49 41M34 73L17 88M35 82L49 65M23 12L15 0M35 16L32 0M43 20L49 5M52 23L45 39M60 26L65 9M70 30L68 44M81 33L88 18"/></g>
+<g stroke="#a2bd89" stroke-width="1.7"><path d="M8 13L0 24M17 27L7 45M23 35L35 19M27 46L18 65M32 57L40 48M34 68L25 81M20 11L9 4M39 18L28 5M47 21L50 12M56 25L54 34M72 30L79 24"/></g>
+<path d="M-2 4Q17 8 27 23M6 2Q32 3 45 13M9 32L17 43M35 19L51 23" stroke="#f6fbf7" stroke-width="5" opacity=".9"/>
+<g fill="#d82c34" stroke="#8d1720" stroke-width=".7"><circle cx="24" cy="15" r="5"/><circle cx="34" cy="21" r="4.5"/><circle cx="24" cy="26" r="4"/></g>
+<g fill="#ffb1a3"><circle cx="22" cy="13" r="1.3"/><circle cx="32" cy="19" r="1.2"/></g>
+<g fill="#ffe7a0"><circle cx="13" cy="48" r="2.8"/><circle cx="56" cy="25" r="2.8"/><circle cx="37" cy="67" r="2.2"/></g>
+</g>
+</svg>
+
+<svg class="pine pine-right" aria-hidden="true" viewBox="0 0 110 110" fill="none">
+<g stroke-linecap="round">
+<path d="M-5 0 Q32 35 35 94M0 7 Q43 11 92 35M8 0 Q30 21 65 47" stroke="#735f39" stroke-width="3"/>
+<g stroke="#729c68" stroke-width="2"><path d="M12 18L0 36M15 23L29 6M20 32L4 53M24 39L42 20M28 50L10 71M31 61L49 41M34 73L17 88M35 82L49 65M23 12L15 0M35 16L32 0M43 20L49 5M52 23L45 39M60 26L65 9M70 30L68 44M81 33L88 18"/></g>
+<g stroke="#a2bd89" stroke-width="1.7"><path d="M8 13L0 24M17 27L7 45M23 35L35 19M27 46L18 65M32 57L40 48M34 68L25 81M20 11L9 4M39 18L28 5M47 21L50 12M56 25L54 34M72 30L79 24"/></g>
+<path d="M-2 4Q17 8 27 23M6 2Q32 3 45 13M9 32L17 43M35 19L51 23" stroke="#f6fbf7" stroke-width="5" opacity=".9"/>
+<g fill="#d82c34" stroke="#8d1720" stroke-width=".7"><circle cx="24" cy="15" r="5"/><circle cx="34" cy="21" r="4.5"/><circle cx="24" cy="26" r="4"/></g>
+<g fill="#ffb1a3"><circle cx="22" cy="13" r="1.3"/><circle cx="32" cy="19" r="1.2"/></g>
+<g fill="#ffe7a0"><circle cx="13" cy="48" r="2.8"/><circle cx="56" cy="25" r="2.8"/><circle cx="37" cy="67" r="2.2"/></g>
+</g>
+</svg>
+
+<div class="headline">
+<h1 id="playerTitle">Où est La Santa ?</h1>
+<div id="radiusDisplay">Waiting for Santa…</div>
+</div>
+<div class="meta">
+<div id="stats" hidden></div>
+<div id="connection" role="status">Connecting…</div>
+<div id="lastUpdated" hidden></div>
+</div>
+</header>
+
+<main id="mapWrap">
+<div id="map"></div>
+<div id="mapTools">
+<button id="gpsBtn" aria-label="Show my location" aria-pressed="false" title="Show my location">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+</button>
+<button id="fullBtn" aria-label="Expand map" title="Expand map">⛶</button>
+</div>
+<button id="shareLocationBtn" hidden aria-pressed="false">Share team location with Santa</button>
+<div id="mapRadius" hidden></div>
+<div id="alert" role="status" aria-live="polite" hidden></div>
+<div id="finish" hidden>
+<section id="finishCard" role="dialog" aria-label="Santa has been found">
+<div style="font-size:36px">🎅 🎄 🍻</div>
+<h2>SANTA HAS BEEN FOUND!</h2>
+<p>The Christmas hunt is over!</p>
+<p id="finishPub"></p>
+<p id="finishStats"></p>
+<strong>Merry Christmas, everyone!</strong><br>
+<button id="finishClose">Show pub on map</button>
+</section>
+</div>
+</main>
+<div id="confetti" aria-hidden="true"></div>
+<div id="snow" aria-hidden="true"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
 
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
-const alg={name:'ECDSA',namedCurve:'P-256'}, signAlg={name:'ECDSA',hash:'SHA-256'};
+const alg={name:'ECDSA',namedCurve:'P-256'},signAlg={name:'ECDSA',hash:'SHA-256'};
+
 const map=L.map('map',{zoomSnap:.25,zoomDelta:.5}).setView([51.5074,-.1278],13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
-let circle, resizeTimer, animationFrame, pubMarker, gpsMarker, gpsAccuracy, gpsWatch=null, gpsFit=false;
-function fitCircle(){map.invalidateSize({pan:false});if(pubMarker)map.setView(pubMarker.getLatLng(),17,{animate:false});else if(circle)map.fitBounds(circle.getBounds(),{padding:[20,25],maxZoom:19,animate:false});}
-function draw(center,radius,animate=false){cancelAnimationFrame(animationFrame);$('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;$('mapRadius').textContent=$('radiusDisplay').textContent;
- if(!circle){circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);fitCircle();return;}
- const from=circle.getLatLng(),r0=circle.getRadius();if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){circle.setLatLng(center).setRadius(radius);fitCircle();return;}
- const t0=performance.now();const step=now=>{const t=Math.min(1,(now-t0)/500),e=1-(1-t)**3;circle.setLatLng([from.lat+(center[0]-from.lat)*e,from.lng+(center[1]-from.lng)*e]).setRadius(r0+(radius-r0)*e);if(t<1)animationFrame=requestAnimationFrame(step);else fitCircle();};animationFrame=requestAnimationFrame(step);
+let circle,resizeTimer,animationFrame,pubMarker,gpsMarker,gpsAccuracy,gpsWatch=null,gpsFit=false;
+
+function fitCircle(){
+ map.invalidateSize({pan:false});
+ if(pubMarker)map.setView(pubMarker.getLatLng(),17,{animate:false});
+ else if(circle)map.fitBounds(circle.getBounds(),{padding:[20,25],maxZoom:19,animate:false});
 }
-if(window.ResizeObserver){new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);}).observe($('map'));}else{window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);});}
+function draw(center,radius,animate=false){
+ cancelAnimationFrame(animationFrame);
+ $('radiusDisplay').textContent=`Radius: ${Math.round(radius)} m 🎅`;
+ $('mapRadius').textContent=$('radiusDisplay').textContent;
+ if(!circle){circle=L.circle(center,{color:'red',fillColor:'#f03',fillOpacity:.25,radius}).addTo(map);fitCircle();return;}
+ const from=circle.getLatLng(),r0=circle.getRadius();
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){circle.setLatLng(center).setRadius(radius);fitCircle();return;}
+ const t0=performance.now();
+ const step=now=>{
+  const t=Math.min(1,(now-t0)/500),e=1-(1-t)**3;
+  circle.setLatLng([from.lat+(center[0]-from.lat)*e,from.lng+(center[1]-from.lng)*e]).setRadius(r0+(radius-r0)*e);
+  if(t<1)animationFrame=requestAnimationFrame(step);else fitCircle();
+ };
+ animationFrame=requestAnimationFrame(step);
+}
+if(window.ResizeObserver){new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);}).observe($('map'));}
+else{window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitCircle,120);});}
+
 function readStore(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 function writeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function duration(ms){const t=Math.max(0,Math.floor(ms/1000));return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');}
-function validState(s,topic){return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)&&(s.shrinkCount===undefined||(Number.isSafeInteger(s.shrinkCount)&&s.shrinkCount>=0&&s.shrinkCount<=s.revision))&&(s.action===undefined||['start','shrink','undo','end'].includes(s.action))&&(s.action!=='undo'||(!s.ended&&s.shrinkCount!==undefined))&&(s.startedAt==null||(Number.isFinite(s.startedAt)&&s.startedAt<=s.time))&&(!s.ended||(Number.isFinite(s.endedAt)&&s.endedAt<=s.time&&typeof s.reveal?.name==='string'&&s.reveal.name.length<=300&&Array.isArray(s.reveal.coords)&&s.reveal.coords.length===2&&s.reveal.coords.every(Number.isFinite)&&Math.abs(s.reveal.coords[0])<=85&&Math.abs(s.reveal.coords[1])<=180))}
+function validState(s,topic){
+ return s&&s.topic===topic&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.center)&&s.center.length===2&&s.center.every(Number.isFinite)&&Math.abs(s.center[0])<=85&&Math.abs(s.center[1])<=180&&Number.isFinite(s.radius)&&s.radius>=1&&s.radius<=2000&&Number.isFinite(s.time)&&(s.shrinkCount===undefined||(Number.isSafeInteger(s.shrinkCount)&&s.shrinkCount>=0&&s.shrinkCount<=s.revision))&&(s.action===undefined||['start','shrink','undo','end'].includes(s.action))&&(s.action!=='undo'||(!s.ended&&s.shrinkCount!==undefined))&&(s.startedAt==null||(Number.isFinite(s.startedAt)&&s.startedAt<=s.time))&&(!s.ended||(Number.isFinite(s.endedAt)&&s.endedAt<=s.time&&typeof s.reveal?.name==='string'&&s.reveal.name.length<=300&&Array.isArray(s.reveal.coords)&&s.reveal.coords.length===2&&s.reveal.coords.every(Number.isFinite)&&Math.abs(s.reveal.coords[0])<=85&&Math.abs(s.reveal.coords[1])<=180));
+}
 
 const params=new URLSearchParams(location.hash.slice(1)),topic=params.get('topic'),pub=params.get('key');
-let state=null,key,source,audio,lastMessage=null,chain=Promise.resolve(),retryTimer,delay=1000,alertTimer;const opened=Date.now();let lastHeartbeat=0,celebrated=false;
+const trackingAlg={name:'ECDH',namedCurve:'P-256'};
+const trackingAAD=topic=>enc.encode('santa-team-location-v1:'+topic);
+async function trackingAES(privateKey,publicKey){return crypto.subtle.deriveKey({name:'ECDH',public:publicKey},privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+
+let state=null,key,source,audio,lastMessage=null,chain=Promise.resolve(),retryTimer,delay=1000,alertTimer;
+const opened=Date.now();
+let lastHeartbeat=0,celebrated=false;
 const requestedUpdate=new URLSearchParams(location.search).get('update');
 const requestedRevision=/^[1-9]\d{0,8}$/.test(requestedUpdate||'')?Number(requestedUpdate):null;
 let linkCelebrated=false,lastCelebratedRevision=-1,pendingSound=false,pendingVisual=null,snowTimer;
 const conn=s=>{const el=$('connection');el.textContent=s;el.classList.toggle('live',s.startsWith('● Live'));};
-function toast(message,ms=5000){const a=$('alert');a.hidden=false;a.textContent=message;clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,ms);}
-function updateStats(){if(!state)return;const s=state,start=s.startedAt??(s.revision===0?s.time:null),count=Number.isSafeInteger(s.shrinkCount)?s.shrinkCount:Math.max(0,s.revision-(s.ended?1:0));const text=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${count} shrinks`;const stats=$('stats');stats.hidden=false;stats.textContent=text;$('lastUpdated').hidden=false;$('lastUpdated').textContent='Last update: '+new Date(s.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return text;}
+
+// Optional encrypted team location sharing
+let sharing=null,shareStarting=false,shareTimer=null,shareGeneration=0;
+const shareBtn=$('shareLocationBtn');
+
+function shareStatus(text,active){
+ shareBtn.replaceChildren(document.createTextNode(active?'Stop sharing team location':'Share team location with Santa'));
+ if(text){const small=document.createElement('small');small.textContent=text;shareBtn.append(small);}
+ shareBtn.setAttribute('aria-pressed',String(active));
+}
+function updateShareUI(){
+ shareBtn.hidden=!!state?.ended||!state?.trackingKey||!/^[-_A-Za-z0-9]{87}$/.test(state.trackingKey);
+ shareBtn.disabled=shareStarting;
+ if(state?.ended)stopShare(false);
+ else if(sharing&&sharing.hostKey!==state?.trackingKey)stopShare(false);
+}
+async function publishTeam(session,payload,signal){
+ const t=topic+'-locations',iv=crypto.getRandomValues(new Uint8Array(12)),plain=enc.encode(JSON.stringify({...payload,seq:++session.seq}));
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:trackingAAD(t)},session.aes,plain);
+ if(signal?.aborted)throw Error('Cancelled');
+ const res=await fetch('https://ntfy.sh/'+t,{method:'POST',headers:{'Cache':'no','Firebase':'no'},body:JSON.stringify({v:1,epk:session.epk,iv:b64(iv),ct:b64(cipher)}),signal:signal||AbortSignal.timeout(12000)});
+ if(!res.ok){const e=Error('Location service returned '+res.status);e.status=res.status;throw e;}
+}
+function stopShare(notify=true){
+ const s=sharing;sharing=null;shareGeneration++;
+ clearTimeout(shareTimer);shareTimer=null;shareStarting=false;
+ if(s){
+  s.abort?.abort();
+  if(s.watch!==null)navigator.geolocation.clearWatch(s.watch);
+  if(notify&&s.sent&&!state?.ended)publishTeam(s,{kind:'stop'}).catch(()=>{});
+ }
+ shareStatus('',false);shareBtn.disabled=false;
+}
+function scheduleReport(){
+ clearTimeout(shareTimer);
+ if(sharing&&document.visibilityState==='visible')shareTimer=setTimeout(reportTeam,60000);
+}
+async function reportTeam(){
+ const s=sharing;
+ if(!s||document.visibilityState!=='visible'||state?.ended)return;
+ if(Date.now()>s.expires||s.attempts>=120){stopShare(true);toast('Team sharing ended. You can enable it again.');return;}
+ if(s.inFlight)return;
+ if(!lastHeartbeat||Date.now()-lastHeartbeat>110000||navigator.onLine===false){shareStatus('Paused – game connection lost',true);scheduleReport();return;}
+ if(Date.now()-s.lastAttempt<60000){clearTimeout(shareTimer);shareTimer=setTimeout(reportTeam,60000-(Date.now()-s.lastAttempt));return;}
+ const pos=s.latest;
+ if(!pos||Date.now()-pos.timestamp>90000){shareStatus('Waiting for fresh GPS…',true);scheduleReport();return;}
+ const {latitude:lat,longitude:lng,accuracy}=pos.coords;
+ if(!Number.isFinite(accuracy)||accuracy>5000||Math.abs(lat)>85){shareStatus('Waiting for better GPS…',true);scheduleReport();return;}
+ s.inFlight=true;s.attempts++;s.lastAttempt=Date.now();
+ const abort=new AbortController();s.abort=abort;const timer=setTimeout(()=>abort.abort(),12000);
+ try{
+  await publishTeam(s,{kind:'position',name:s.name,lat:Math.round(lat*1e5)/1e5,lng:Math.round(lng*1e5)/1e5,accuracy:Math.round(accuracy)},abort.signal);
+  if(sharing===s){s.sent=true;shareStatus('Sent '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),true);}
+ }catch(e){
+  if(sharing===s){
+   if(e.status===429){stopShare(false);toast('Location sharing paused: service limit reached. The game still works.',8000);return;}
+   shareStatus('Not sent – will retry',true);
+  }
+ }finally{clearTimeout(timer);s.inFlight=false;if(sharing===s)scheduleReport();}
+}
+function startShareWatch(s){
+ if(sharing!==s||s.watch!==null||document.visibilityState!=='visible')return;
+ s.watch=navigator.geolocation.watchPosition(pos=>{
+  if(sharing!==s)return;s.latest=pos;
+  if(!s.inFlight&&Date.now()-s.lastAttempt>=60000)reportTeam();
+ },err=>{
+  if(sharing!==s)return;
+  if(err.code===1){stopShare(true);toast('Location permission denied. You can still play.');}
+  else{shareStatus('Waiting for GPS signal…',true);scheduleReport();}
+ },{enableHighAccuracy:false,timeout:20000,maximumAge:10000});
+}
+shareBtn.onclick=async()=>{
+ if(sharing){stopShare(true);toast('Team location sharing stopped.');return;}
+ if(shareStarting||!state||state.ended||!state.trackingKey)return;
+ if(!navigator.geolocation){toast('Location unavailable in this browser.');return;}
+ const name=prompt('Enter your team name (one volunteer per team).');
+ if(!name?.trim())return;
+ if(!confirm('Share your team name and GPS location with Santa? Only Santa can decrypt the reports. Updates are sent about once a minute while this page is visible, for up to two hours. You can stop at any time. No location history is intentionally stored by the game. The normal map works without sharing.'))return;
+ const generation=++shareGeneration,hostKey=state.trackingKey;
+ shareStarting=true;shareBtn.disabled=true;
+ try{
+  const host=await crypto.subtle.importKey('raw',un64(hostKey),trackingAlg,false,[]);
+  const k=await crypto.subtle.generateKey(trackingAlg,true,['deriveKey']);
+  const aes=await trackingAES(k.privateKey,host),epk=b64(await crypto.subtle.exportKey('raw',k.publicKey));
+  if(generation!==shareGeneration||state?.ended||hostKey!==state?.trackingKey)return;
+  sharing={name:name.trim().slice(0,40),hostKey,aes,epk,seq:0,watch:null,latest:null,lastAttempt:0,attempts:0,expires:Date.now()+2*3600000,inFlight:false,sent:false};
+  shareStatus('Waiting for GPS…',true);startShareWatch(sharing);scheduleReport();
+ }catch{toast('Could not enable private location sharing. You can still play.');stopShare(false);}
+ finally{shareStarting=false;shareBtn.disabled=false;}
+};
+document.addEventListener('visibilitychange',()=>{
+ const s=sharing;if(!s)return;
+ if(document.visibilityState==='hidden'){
+  clearTimeout(shareTimer);s.abort?.abort();
+  if(s.watch!==null)navigator.geolocation.clearWatch(s.watch);
+  s.watch=null;s.latest=null;shareStatus('Paused while page is hidden',true);
+ }else if(Date.now()>s.expires){stopShare(true);}
+ else{startShareWatch(s);scheduleReport();}
+});
+window.addEventListener('pagehide',()=>stopShare(false));
+
+function toast(message,ms=5000){
+ const a=$('alert');a.hidden=false;a.textContent=message;
+ clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.hidden=true,ms);
+}
+function updateStats(){
+ if(!state)return;
+ const s=state,start=s.startedAt??(s.revision===0?s.time:null),count=Number.isSafeInteger(s.shrinkCount)?s.shrinkCount:Math.max(0,s.revision-(s.ended?1:0));
+ const text=`${start===null?'—':duration((s.ended?s.endedAt:Date.now())-start)} · ${count} shrinks`;
+ const stats=$('stats');stats.hidden=false;stats.textContent=text;
+ $('lastUpdated').hidden=false;
+ $('lastUpdated').textContent='Last update: '+new Date(s.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ return text;
+}
 setInterval(updateStats,1000);
-function stopGPS(){if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gpsFit=false;if(gpsMarker){gpsMarker.remove();gpsMarker=null;}if(gpsAccuracy){gpsAccuracy.remove();gpsAccuracy=null;}$('gpsBtn').setAttribute('aria-pressed','false');}
-$('gpsBtn').onclick=()=>{if(gpsWatch!==null){stopGPS();toast('Location turned off');return;}if(!navigator.geolocation){toast('Location is unavailable in this browser');return;}gpsFit=true;$('gpsBtn').setAttribute('aria-pressed','true');toast('Finding your location…');gpsWatch=navigator.geolocation.watchPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];if(!gpsMarker){gpsMarker=L.circleMarker(ll,{radius:7,color:'white',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindTooltip('Your location');gpsAccuracy=L.circle(ll,{radius:pos.coords.accuracy,color:'#2563eb',weight:1,fillOpacity:.10,interactive:false}).addTo(map);gpsMarker.bringToFront();}else{gpsMarker.setLatLng(ll);gpsAccuracy.setLatLng(ll).setRadius(pos.coords.accuracy);}if(gpsFit){gpsFit=false;const bounds=circle?circle.getBounds().extend(ll):L.latLngBounds([ll,ll]);if(pubMarker)bounds.extend(pubMarker.getLatLng());map.fitBounds(bounds,{padding:[30,30],maxZoom:17});toast('Your location is shown in blue');}},err=>{stopGPS();toast(err.code===1?'Location permission denied. Enable it in your browser settings.':'Could not get your location. Try again.',7000);},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});};
-function mapOnly(on){document.body.classList.toggle('map-only',on);$('mapRadius').hidden=!on;$('fullBtn').textContent=on?'✕':'⛶';$('fullBtn').setAttribute('aria-label',on?'Exit expanded map':'Expand map');requestAnimationFrame(fitCircle);}
-$('fullBtn').onclick=async()=>{const on=document.body.classList.contains('map-only');if(on){if(document.fullscreenElement&&document.exitFullscreen){try{await document.exitFullscreen();}catch{}}mapOnly(false);return;}mapOnly(true);if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{}}};
+
+// GPS location shown privately on the player's own map
+function stopGPS(){
+ if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);
+ gpsWatch=null;gpsFit=false;
+ if(gpsMarker){gpsMarker.remove();gpsMarker=null;}
+ if(gpsAccuracy){gpsAccuracy.remove();gpsAccuracy=null;}
+ $('gpsBtn').setAttribute('aria-pressed','false');
+}
+$('gpsBtn').onclick=()=>{
+ if(gpsWatch!==null){stopGPS();toast('Location turned off');return;}
+ if(!navigator.geolocation){toast('Location is unavailable in this browser');return;}
+ gpsFit=true;$('gpsBtn').setAttribute('aria-pressed','true');toast('Finding your location…');
+ gpsWatch=navigator.geolocation.watchPosition(pos=>{
+  const ll=[pos.coords.latitude,pos.coords.longitude];
+  if(!gpsMarker){
+   gpsMarker=L.circleMarker(ll,{radius:7,color:'white',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(map).bindTooltip('Your location');
+   gpsAccuracy=L.circle(ll,{radius:pos.coords.accuracy,color:'#2563eb',weight:1,fillOpacity:.10,interactive:false}).addTo(map);
+   gpsMarker.bringToFront();
+  }else{gpsMarker.setLatLng(ll);gpsAccuracy.setLatLng(ll).setRadius(pos.coords.accuracy);}
+  if(gpsFit){
+   gpsFit=false;
+   const bounds=circle?circle.getBounds().extend(ll):L.latLngBounds([ll,ll]);
+   if(pubMarker)bounds.extend(pubMarker.getLatLng());
+   map.fitBounds(bounds,{padding:[30,30],maxZoom:17});toast('Your location is shown in blue');
+  }
+ },err=>{
+  stopGPS();
+  toast(err.code===1?'Location permission denied. Enable it in your browser settings.':'Could not get your location. Try again.',7000);
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+};
+
+function mapOnly(on){
+ document.body.classList.toggle('map-only',on);
+ $('mapRadius').hidden=!on;
+ $('fullBtn').textContent=on?'✕':'⛶';
+ $('fullBtn').setAttribute('aria-label',on?'Exit expanded map':'Expand map');
+ requestAnimationFrame(fitCircle);
+}
+$('fullBtn').onclick=async()=>{
+ const on=document.body.classList.contains('map-only');
+ if(on){
+  if(document.fullscreenElement&&document.exitFullscreen){try{await document.exitFullscreen();}catch{}}
+  mapOnly(false);return;
+ }
+ mapOnly(true);
+ if(document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch{}}
+};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)mapOnly(false);});
-function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('confetti');c.replaceChildren();for(let i=0;i<60;i++){const el=document.createElement('i');el.style.left=Math.random()*100+'%';el.style.background=['#b91c1c','#166534','#d4a72c','#fff'][i%4];el.style.animationDelay=Math.random()*.8+'s';el.style.setProperty('--drift',Math.random()*160-80+'px');c.append(el);}setTimeout(()=>c.replaceChildren(),4500);}
-function showFinish(s){cancelAnimationFrame(animationFrame);if(circle){circle.remove();circle=null;}if(!pubMarker){pubMarker=L.marker(s.reveal.coords).addTo(map);const label=document.createElement('span');label.textContent=s.reveal.name;pubMarker.bindPopup(label);}fitCircle();$('radiusDisplay').textContent='Santa has been found! 🎅';$('mapRadius').textContent='Santa has been found! 🎅';$('finishPub').textContent=s.reveal.name;$('finishStats').textContent=updateStats();if(!celebrated){celebrated=true;$('finish').hidden=false;}}
+
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const c=$('confetti');c.replaceChildren();
+ for(let i=0;i<60;i++){
+  const el=document.createElement('i');
+  el.style.left=Math.random()*100+'%';
+  el.style.background=['#b91c1c','#166534','#d4a72c','#fff'][i%4];
+  el.style.animationDelay=Math.random()*.8+'s';
+  el.style.setProperty('--drift',Math.random()*160-80+'px');c.append(el);
+ }
+ setTimeout(()=>c.replaceChildren(),4500);
+}
+function showFinish(s){
+ cancelAnimationFrame(animationFrame);
+ if(circle){circle.remove();circle=null;}
+ if(!pubMarker){
+  pubMarker=L.marker(s.reveal.coords).addTo(map);
+  const label=document.createElement('span');label.textContent=s.reveal.name;pubMarker.bindPopup(label);
+ }
+ fitCircle();
+ $('radiusDisplay').textContent='Santa has been found! 🎅';
+ $('mapRadius').textContent='Santa has been found! 🎅';
+ $('finishPub').textContent=s.reveal.name;
+ $('finishStats').textContent=updateStats();
+ if(!celebrated){celebrated=true;$('finish').hidden=false;}
+}
 $('finishClose').onclick=()=>{$('finish').hidden=true;fitCircle();pubMarker?.openPopup();};
-// Public-domain Jingle Bells chorus, played as a short synthesised bell melody.
+
+// Jingle Bells notification
 let bellVoices=[];
 function stopBells(){for(const voice of bellVoices){try{voice.stop();}catch{}}bellVoices=[];}
 function beep(){
@@ -108,42 +394,164 @@ function beep(){
  try{
   stopBells();
   const start=audio.currentTime+.035,beat=.32;
-  // E E E | E E E | E G C D E, with the original rhythmic phrasing.
   const notes=[[64,0,1],[64,1,1],[64,2,2],[64,4,1],[64,5,1],[64,6,2],[64,8,1],[67,9,1],[60,10,1.5],[62,11.5,.5],[64,12,3]];
   for(const [midi,offset,length] of notes){
    const f=440*2**((midi-69)/12),t=start+offset*beat;
-   // A bright fundamental with two rapidly decaying, inharmonic bell partials.
    for(const [ratio,volume,decay] of [[1,.13,1],[2.01,.035,.62],[3.01,.018,.36]]){
     const osc=audio.createOscillator(),gain=audio.createGain();
     const duration=Math.max(.08,Math.min(length*beat*.98,.85)*decay);
     osc.type='sine';osc.frequency.value=f*ratio;
-    gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(volume,t+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
     osc.connect(gain);gain.connect(audio.destination);
-    bellVoices.push(osc);osc.onended=()=>{osc.disconnect();gain.disconnect();bellVoices=bellVoices.filter(v=>v!==osc);};
+    bellVoices.push(osc);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();bellVoices=bellVoices.filter(v=>v!==osc);};
     osc.start(t);osc.stop(t+duration+.01);
    }
   }
   return true;
  }catch{stopBells();return false;}
 }
-// No sound toggle. Attempt playback on arrival; if blocked, the next normal
-// tap on the map or any other control unlocks the queued melody.
-function ensureAudio(){if(audio)return audio;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;audio=new AC();audio.addEventListener('statechange',flushSound);return audio;}catch{return null;}}
-function flushSound(){if(!pendingSound||document.visibilityState==='hidden')return;if(audio?.state==='running'&&beep()){pendingSound=false;}}
-function unlockAudio(){const a=ensureAudio();if(!a)return;try{if(a.state==='running')flushSound();else a.resume().then(flushSound).catch(()=>{});}catch{}}
+function ensureAudio(){
+ if(audio)return audio;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  audio=new AC();audio.addEventListener('statechange',flushSound);return audio;
+ }catch{return null;}
+}
+function flushSound(){
+ if(!pendingSound||document.visibilityState==='hidden')return;
+ if(audio?.state==='running'&&beep())pendingSound=false;
+}
+function unlockAudio(){
+ const a=ensureAudio();if(!a)return;
+ try{if(a.state==='running')flushSound();else a.resume().then(flushSound).catch(()=>{});}catch{}
+}
 for(const event of ['pointerup','touchend','click','keydown'])document.addEventListener(event,unlockAudio,{capture:true,passive:true});
-function requestBells(){pendingSound=true;unlockAudio();if(pendingSound&&document.visibilityState!=='hidden'&&(!audio||audio.state!=='running')){const el=$('alert');if(!el.hidden&&!el.textContent.includes('Tap'))el.textContent+=' · Tap the map for music';}}
-function snow(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=$('snow');clearTimeout(snowTimer);box.replaceChildren();for(let i=0;i<46;i++){const flake=document.createElement('span');flake.textContent=i%3===0?'❄':'•';flake.style.left=Math.random()*100+'%';flake.style.fontSize=(9+Math.random()*17)+'px';flake.style.animationDelay=(Math.random()*.9)+'s';flake.style.setProperty('--fall',(2.2+Math.random()*1.3)+'s');flake.style.setProperty('--drift',(Math.random()*130-65)+'px');box.append(flake);}snowTimer=setTimeout(()=>box.replaceChildren(),4700);}
-function showCorrection(){pendingSound=false;pendingVisual=null;stopBells();clearTimeout(snowTimer);$('snow').replaceChildren();try{navigator.vibrate?.(0);}catch{}toast('🎅 Search area corrected – previous circle restored.',6500);}
-function performCelebration(s){if(s.action==='undo'){showCorrection();return;}if(s.ended){toast('🎅 Santa has been found! Merry Christmas!',8500);confetti();}else{toast('🔔 Santa’s getting closer!',8500);snow();}requestBells();try{navigator.vibrate?.([180,100,180]);}catch{}}
-function celebrateUpdate(s){if(s.revision<=lastCelebratedRevision)return;lastCelebratedRevision=s.revision;if(document.visibilityState==='hidden'){pendingVisual=s;return;}performCelebration(s);}
-function checkLinkCelebration(){if(!linkCelebrated&&requestedRevision!==null&&state&&state.revision>=requestedRevision){linkCelebrated=true;celebrateUpdate(state);}}
+function requestBells(){
+ pendingSound=true;unlockAudio();
+ if(pendingSound&&document.visibilityState!=='hidden'&&(!audio||audio.state!=='running')){
+  const el=$('alert');
+  if(!el.hidden&&!el.textContent.includes('Tap'))el.textContent+=' · Tap the map for music';
+ }
+}
+function snow(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const box=$('snow');clearTimeout(snowTimer);box.replaceChildren();
+ for(let i=0;i<46;i++){
+  const flake=document.createElement('span');
+  flake.textContent=i%3===0?'❄':'•';
+  flake.style.left=Math.random()*100+'%';
+  flake.style.fontSize=(9+Math.random()*17)+'px';
+  flake.style.animationDelay=(Math.random()*.9)+'s';
+  flake.style.setProperty('--fall',(2.2+Math.random()*1.3)+'s');
+  flake.style.setProperty('--drift',(Math.random()*130-65)+'px');
+  box.append(flake);
+ }
+ snowTimer=setTimeout(()=>box.replaceChildren(),4700);
+}
+function showCorrection(){
+ pendingSound=false;pendingVisual=null;stopBells();
+ clearTimeout(snowTimer);$('snow').replaceChildren();
+ try{navigator.vibrate?.(0);}catch{}
+ toast('🎅 Search area corrected – previous circle restored.',6500);
+}
+function performCelebration(s){
+ if(s.action==='undo'){showCorrection();return;}
+ if(s.ended){toast('🎅 Santa has been found! Merry Christmas!',8500);confetti();}
+ else{toast('🔔 Santa’s getting closer!',8500);snow();}
+ requestBells();
+ try{navigator.vibrate?.([180,100,180]);}catch{}
+}
+function celebrateUpdate(s){
+ if(s.revision<=lastCelebratedRevision)return;
+ lastCelebratedRevision=s.revision;
+ if(document.visibilityState==='hidden'){pendingVisual=s;return;}
+ performCelebration(s);
+}
+function checkLinkCelebration(){
+ if(!linkCelebrated&&requestedRevision!==null&&state&&state.revision>=requestedRevision){
+  linkCelebrated=true;celebrateUpdate(state);
+ }
+}
 
-async function apply(data,sig,notify){if(!data||!sig||data.length>4000||sig.length>200)return;try{if(!await crypto.subtle.verify(signAlg,key,un64(sig),enc.encode(data)))return;const s=JSON.parse(dec.decode(un64(data)));if(!validState(s,topic))return;if(state&&(s.revision<state.revision||(s.revision===state.revision&&s.time<=state.time)||(state.ended&&!s.ended)))return;const previous=state,changed=!!previous&&s.revision>previous.revision,redraw=!previous||changed;state=s;writeStore('santa-player-'+topic,{data,sig});updateStats();if(s.ended){showFinish(s);if(notify&&(!previous||!previous.ended))celebrateUpdate(s);}else{if(redraw)draw(s.center,s.radius,changed&&notify);if(s.action==='undo'&&(!previous||changed)){showCorrection();if(notify)lastCelebratedRevision=Math.max(lastCelebratedRevision,s.revision);}else if(changed&&notify&&s.radius<previous.radius)celebrateUpdate(s);}checkLinkCelebration();}catch{}}
+// Verify signed game updates
+async function apply(data,sig,notify){
+ if(!data||!sig||data.length>4000||sig.length>200)return;
+ try{
+  if(!await crypto.subtle.verify(signAlg,key,un64(sig),enc.encode(data)))return;
+  const s=JSON.parse(dec.decode(un64(data)));
+  if(!validState(s,topic))return;
+  if(state&&(s.revision<state.revision||(s.revision===state.revision&&s.time<=state.time)||(state.ended&&!s.ended)))return;
+  const previous=state,changed=!!previous&&s.revision>previous.revision,redraw=!previous||changed;
+  state=s;updateShareUI();writeStore('santa-player-'+topic,{data,sig});updateStats();
+  if(s.ended){
+   showFinish(s);
+   if(notify&&(!previous||!previous.ended))celebrateUpdate(s);
+  }else{
+   if(redraw)draw(s.center,s.radius,changed&&notify);
+   if(s.action==='undo'&&(!previous||changed)){
+    showCorrection();
+    if(notify)lastCelebratedRevision=Math.max(lastCelebratedRevision,s.revision);
+   }else if(changed&&notify&&s.radius<previous.radius)celebrateUpdate(s);
+  }
+  checkLinkCelebration();
+ }catch{}
+}
 
-function reconnect(){clearTimeout(retryTimer);if(source)source.close();lastHeartbeat=0;if(navigator.onLine===false){conn('Offline – last known map');return;}conn(state?'Reconnecting…':'Connecting…');const since='all';source=new EventSource('https://ntfy.sh/'+topic+'/sse?since='+encodeURIComponent(since));source.onopen=()=>{lastHeartbeat=Date.now();delay=1000;conn('● Live');};source.onmessage=e=>{lastHeartbeat=Date.now();let message;try{message=JSON.parse(e.data);}catch{return;}if(message.event!=='message'||message.topic!==topic)return;chain=chain.then(async()=>{if(message.click){try{const u=new URL(message.click),p=new URLSearchParams(u.hash.slice(1));if(p.get('topic')===topic&&p.get('key')===pub)await apply(p.get('data'),p.get('sig'),message.time*1000>=opened-2000);}catch{}}lastMessage=message.id;}).catch(()=>{});};source.onerror=()=>{source.close();lastHeartbeat=0;conn(state?'Offline – last known map':'Connection lost – reconnecting…');retryTimer=setTimeout(reconnect,delay);delay=Math.min(delay*2,30000);};}
-setInterval(()=>{if(lastHeartbeat&&Date.now()-lastHeartbeat>110000){lastHeartbeat=0;reconnect();}},15000);window.addEventListener('offline',()=>{source?.close();lastHeartbeat=0;clearTimeout(retryTimer);conn('Offline – last known map');});
-async function start(){if(!topic||!/^santa-[A-Za-z0-9_-]{32}$/.test(topic)||!pub){conn('Ask Santa for the unique players’ link.');return;}try{key=await crypto.subtle.importKey('raw',un64(pub),alg,false,['verify']);}catch{conn('Invalid game link. Ask Santa for a new one.');return;}const cached=readStore('santa-player-'+topic);if(cached)await apply(cached.data,cached.sig,false);await apply(params.get('data'),params.get('sig'),false);checkLinkCelebration();reconnect();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(pendingVisual){const clue=pendingVisual;pendingVisual=null;performCelebration(clue);}else if(audio)unlockAudio();reconnect();}});window.addEventListener('online',reconnect);}
+function reconnect(){
+ clearTimeout(retryTimer);
+ if(source)source.close();
+ lastHeartbeat=0;
+ if(navigator.onLine===false){conn('Offline – last known map');return;}
+ conn(state?'Reconnecting…':'Connecting…');
+ const since='all';
+ source=new EventSource('https://ntfy.sh/'+topic+'/sse?since='+encodeURIComponent(since));
+ source.onopen=()=>{lastHeartbeat=Date.now();delay=1000;conn('● Live');};
+ source.onmessage=e=>{
+  lastHeartbeat=Date.now();
+  let message;try{message=JSON.parse(e.data);}catch{return;}
+  if(message.event!=='message'||message.topic!==topic)return;
+  chain=chain.then(async()=>{
+   if(message.click){
+    try{
+     const u=new URL(message.click),p=new URLSearchParams(u.hash.slice(1));
+     if(p.get('topic')===topic&&p.get('key')===pub)await apply(p.get('data'),p.get('sig'),message.time*1000>=opened-2000);
+    }catch{}
+   }
+   lastMessage=message.id;
+  }).catch(()=>{});
+ };
+ source.onerror=()=>{
+  source.close();lastHeartbeat=0;
+  conn(state?'Offline – last known map':'Connection lost – reconnecting…');
+  retryTimer=setTimeout(reconnect,delay);delay=Math.min(delay*2,30000);
+ };
+}
+setInterval(()=>{if(lastHeartbeat&&Date.now()-lastHeartbeat>110000){lastHeartbeat=0;reconnect();}},15000);
+window.addEventListener('offline',()=>{source?.close();lastHeartbeat=0;clearTimeout(retryTimer);conn('Offline – last known map');});
+
+async function start(){
+ if(!topic||!/^santa-[A-Za-z0-9_-]{32}$/.test(topic)||!pub){conn('Ask Santa for the unique players’ link.');return;}
+ try{key=await crypto.subtle.importKey('raw',un64(pub),alg,false,['verify']);}
+ catch{conn('Invalid game link. Ask Santa for a new one.');return;}
+ const cached=readStore('santa-player-'+topic);
+ if(cached)await apply(cached.data,cached.sig,false);
+ await apply(params.get('data'),params.get('sig'),false);
+ checkLinkCelebration();reconnect();
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+   if(pendingVisual){const clue=pendingVisual;pendingVisual=null;performCelebration(clue);}
+   else if(audio)unlockAudio();
+   reconnect();
+  }
+ });
+ window.addEventListener('online',reconnect);
+}
 start();
 
-</script></body></html>
+</script>
+</body>
+</html>
