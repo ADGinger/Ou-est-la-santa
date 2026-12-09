@@ -177,7 +177,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
    <details><summary>⚙️ More Options</summary><div class="options-panel"><button id="previewBtn" disabled>Preview Secret Clue</button><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button><button id="viewResultsBtn" hidden>View Results</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.8</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.9</div></div>
 </header>
 <header id="clueHeader">
  <div><h1>🎁 Exclusive Santa Clue</h1><div id="clueRadius">Loading clue…</div><div class="clue-note">Two shrinks ahead — keep it secret!</div></div>
@@ -191,7 +191,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
   <li>Find the pub on Google Maps.</li>
   <li><strong>Laptop:</strong> Right-click the exact pub location on the map, then click the coordinates at the top of the menu to copy them.</li>
   <li><strong>Phone:</strong> Zoom in and press and hold on the pub building (not its existing icon) to drop a pin. Swipe up on the pin details and find and copy the coordinates.</li>
-  <li>Paste the coordinates below and check the private map preview.</li>
+  <li>Paste the coordinates below (brackets are fine) and check the private map preview.</li>
  </ol>
  <a id="manualMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps again ↗</a>
  <label for="manualPubName">Pub name</label>
@@ -577,7 +577,9 @@ $('copyUpdateBtn').onclick=async()=>{
 };
 // Manual fallback: use the exact pub pin from Google Maps, not the map centre.
 function parsePubCoords(raw){
- const m=raw.trim().match(/^([+-]?\d+(?:\.\d+)?)\s*(?:,\s*|\s+)([+-]?\d+(?:\.\d+)?)$/);
+ let text=raw.trim().replace(/\u2212/g,'-');
+ if((text.startsWith('(')&&text.endsWith(')'))||(text.startsWith('[')&&text.endsWith(']')))text=text.slice(1,-1).trim();
+ const m=text.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:,\s*|\s+)([+-]?\d+(?:\.\d+)?)$/);
  if(!m)return null;
  const lat=Number(m[1]),lng=Number(m[2]);
  return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180?[lat,lng]:null;
