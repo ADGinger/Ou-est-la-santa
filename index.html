@@ -136,13 +136,33 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
 #teamRows .team-column-head span:last-child{grid-column:4/6;text-align:left;}
 #viewResultsBtn{background:#165334;color:white;}
 
-/* Optional manual location fallback; original autocomplete is unchanged. */
-#pubFallback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:none;}
-#pubFallback a,#controls #pubCoordsBtn{font:600 12px/1.3 Arial,sans-serif;color:#165334;text-decoration:underline;background:none;border:0;padding:5px 0;min-height:28px;white-space:nowrap;cursor:pointer;}
-#pubFallback a:hover,#controls #pubCoordsBtn:hover{color:#a51e24;}
-.status-row{flex-wrap:wrap;}
-#status{flex:1 1 220px;}
-@media(max-width:600px){#status{flex-basis:100%;}#pubFallback{gap:12px;}#pubFallback a,#controls #pubCoordsBtn{min-height:32px;font-size:12px;}}
+/* Pub search: original Photon autocomplete, with manual fallback in the dropdown. */
+#suggestions{display:flex;flex-direction:column;overflow:hidden;max-height:min(300px,48dvh);}
+#pubSearchResults{min-height:0;overflow:auto;}
+.pub-search-note{padding:12px;font-size:13px;color:#53665a;}
+#pubFallback{display:flex;align-items:stretch;flex-direction:column;flex:none;border-top:1px solid #d9e2d9;background:#f4f8f4;}
+#pubFallback a,#controls #pubCoordsBtn{display:block;width:100%;text-align:left;font:600 13px/1.3 Arial,sans-serif;color:#165334;text-decoration:none;background:transparent;border:0;border-radius:0;padding:10px 12px;min-height:40px;white-space:normal;cursor:pointer;}
+#pubFallback a:hover,#controls #pubCoordsBtn:hover{background:#e6eee6;}
+#pubFallback a{border-bottom:1px solid #d9e2d9;}
+/* Guided manual pub selection – only affects the new pop-up. */
+#pubManualDialog{width:min(490px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #cbd9cd;border-radius:14px;padding:18px;background:#fffdf9;color:#27352e;box-shadow:0 8px 35px #0004;}
+#pubManualDialog::backdrop{background:#112b2288;}
+#pubManualDialog h2{font:700 27px/1.1 'Mountains of Christmas',cursive;color:#ad1d24;margin:0 0 10px;}
+#pubManualDialog p,#pubManualDialog li{font-size:13px;line-height:1.4;}
+#pubManualDialog ol{padding-left:21px;margin:8px 0 12px;}
+#pubManualDialog label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px;}
+#pubManualDialog input{min-height:42px;}
+#manualMapLink{display:block;text-align:center;color:#165334;border:1px solid #b8c9b8;background:white;border-radius:8px;padding:10px;font-size:13px;font-weight:700;text-decoration:none;}
+#manualPreviewMap{height:180px;margin-top:9px;border:1px solid #cbd9cd;border-radius:8px;background:#e6ebe5;}
+#manualPreviewBtn,#manualConfirmBtn{background:#165334;color:white;}
+#manualCancelBtn{background:white;color:#165334;border:1px solid #b8c9b8;}
+#pubManualDialog .manual-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+#pubManualDialog .manual-actions button{flex:1;white-space:normal;}
+#manualPreviewBtn{margin-top:10px;width:100%;}
+#manualPubStatus{min-height:1.3em;margin:7px 0;color:#53665a;overflow-wrap:anywhere;}
+#manualPubStatus.is-error{color:#a51e24;}
+#teamPanel #addTeamsBtn{background:transparent;color:#165334;border:0;padding:5px 0;text-decoration:underline;font-weight:600;min-height:30px;}
+.clue-mode #pubManualDialog{display:none!important;}
 </style></head><body>
 <header id="controls">
  <div class="top">
@@ -150,7 +170,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
   <div><div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="hostStats">Hunt not started</div></div>
  </div>
  <div class="toolbar">
-  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions"></div></div><button id="updateBtn" disabled>📍 Set Pub Location</button></div>
+  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions" hidden><div id="pubSearchResults" aria-live="polite"></div><div id="pubFallback"><a id="googleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Find pub on Google Maps ↗</a><button id="pubCoordsBtn" type="button">Enter coordinates from Google Maps</button></div></div></div><button id="updateBtn" disabled>📍 Set Pub Location</button></div>
   <button id="shrinkBtn" disabled>🔍 Shrink Radius</button>
   <button id="retryBtn" hidden>🔄 Retry sending update</button>
   <div id="gameInfo" hidden>
@@ -158,13 +178,33 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
    <details><summary>⚙️ More Options</summary><div class="options-panel"><button id="previewBtn" disabled>Preview Secret Clue</button><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button><button id="viewResultsBtn" hidden>View Results</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div id="pubFallback"><a id="googleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps ↗</a><button id="pubCoordsBtn" type="button">Enter coordinates</button></div><div class="version">Live multiplayer v19.5</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.7</div></div>
 </header>
 <header id="clueHeader">
  <div><h1>🎁 Exclusive Santa Clue</h1><div id="clueRadius">Loading clue…</div><div class="clue-note">Two shrinks ahead — keep it secret!</div></div>
  <div id="clueActions"><button id="saveClueBtn" disabled>📸 Save Screenshot</button><a id="clueDownload" class="action-link" hidden download>Save PNG again</a><div id="clueSaveStatus" role="status"></div></div>
 </header>
-<div id="map"></div><aside id="teamPanel" hidden><details id="teamLocationDetails"><summary id="teamSummary">Teams</summary><label id="showTeamsLabel"><input type="checkbox" id="showTeams" checked style="width:auto;min-height:0;vertical-align:middle"> Show team markers</label><div class="arrival-actions"><button id="addTeamsBtn">+ Add teams</button><button id="addSharingBtn">Register sharing teams</button></div><div id="teamRows"></div><p class="team-note" id="teamConnection"></p><p class="team-note">Tick a team when it reaches the pub. Register all teams for the final leaderboard. GPS is optional; distances are straight-line estimates.</p></details></aside><div id="hostFinish" hidden><section id="hostFinishCard" role="dialog" aria-modal="true" aria-label="Hunt completed"><div style="font-size:38px">🎅 🎄 🏆 🍻</div><h2>SANTA HAS BEEN FOUND!</h2><p>Your Christmas hunt is complete.</p><p id="hostFinishStats"></p><div id="hostLeaderboard" class="leaderboard" hidden></div><p style="color:#166534;font-weight:bold">✓ Pub reveal successfully sent to players</p><button id="hostFinishCopy">🎅 Copy Teams Results</button><button id="hostFinishClose">Return to map</button><p id="hostFinishStatus" role="status"></p></section></div><div id="hostConfetti" aria-hidden="true"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
+<div id="map"></div>
+<dialog id="pubManualDialog" aria-labelledby="manualPubTitle">
+ <h2 id="manualPubTitle">📍 Set pub location manually</h2>
+ <p>Use this if the normal pub search is slow.</p>
+ <ol>
+  <li>Find the pub on Google Maps.</li>
+  <li><strong>Laptop:</strong> Right-click the exact pub location on the map, then click the coordinates at the top of the menu to copy them.</li>
+  <li><strong>Phone:</strong> Zoom in and press and hold on the pub building (not its existing icon) to drop a pin. Swipe up on the pin details and find and copy the coordinates.</li>
+  <li>Paste the coordinates below and check the private map preview.</li>
+ </ol>
+ <a id="manualMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps ↗</a>
+ <label for="manualPubName">Pub name</label>
+ <input id="manualPubName" maxlength="300" autocomplete="off" placeholder="e.g. The Red Lion">
+ <label for="manualPubCoords">Coordinates (latitude, longitude)</label>
+ <input id="manualPubCoords" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="51.515432, -0.087621">
+ <button id="manualPreviewBtn" type="button">Preview pub on map</button>
+ <div id="manualPreviewMap" hidden aria-label="Private preview of the selected pub"></div>
+ <p id="manualPubStatus" role="status">Nothing is sent to players until you press Set Pub Location on the main portal.</p>
+ <div class="manual-actions"><button id="manualCancelBtn" type="button">Cancel</button><button id="manualConfirmBtn" type="button" disabled>Confirm Pub Location</button></div>
+</dialog>
+<aside id="teamPanel" hidden><details id="teamLocationDetails"><summary id="teamSummary">Teams</summary><label id="showTeamsLabel"><input type="checkbox" id="showTeams" checked style="width:auto;min-height:0;vertical-align:middle"> Show team markers</label><div class="arrival-actions"><button id="addTeamsBtn">+ Add team manually</button></div><div id="teamRows"></div><p class="team-note" id="teamConnection"></p><p class="team-note">Teams join automatically when their first location is received. Tick a team on arrival. Add non-sharing teams manually. Distances are straight-line estimates.</p></details></aside><div id="hostFinish" hidden><section id="hostFinishCard" role="dialog" aria-modal="true" aria-label="Hunt completed"><div style="font-size:38px">🎅 🎄 🏆 🍻</div><h2>SANTA HAS BEEN FOUND!</h2><p>Your Christmas hunt is complete.</p><p id="hostFinishStats"></p><div id="hostLeaderboard" class="leaderboard" hidden></div><p style="color:#166534;font-weight:bold">✓ Pub reveal successfully sent to players</p><button id="hostFinishCopy">🎅 Copy Teams Results</button><button id="hostFinishClose">Return to map</button><p id="hostFinishStatus" role="status"></p></section></div><div id="hostConfetti" aria-hidden="true"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module">
 
 const $=id=>document.getElementById(id);
 if(document.documentElement.classList.contains('clue-mode')){
@@ -279,7 +319,7 @@ async function receiveTeam(msg,epoch,t,priv){
  const old=teamReports.get(packet.epk);if(old&&r.seq<=old.seq)return;
  if(r.kind==='stop'){teamReports.delete(packet.epk);const m=teamMarkers.get(packet.epk);if(m)teamLayer.removeLayer(m);teamMarkers.delete(packet.epk);renderTeams();return;}
  if(r.kind!=='position'||typeof r.name!=='string'||!r.name.trim()||r.name.length>40||!Number.isFinite(r.lat)||Math.abs(r.lat)>85||!Number.isFinite(r.lng)||Math.abs(r.lng)>180||!Number.isFinite(r.accuracy)||r.accuracy<0||r.accuracy>5000||(!old&&teamReports.size>=32))return;
- teamReports.set(packet.epk,{...r,received});teamAccepted++;renderTeams();
+ teamReports.set(packet.epk,{...r,received});teamAccepted++;autoRegisterTeam(r.name);renderTeams();
  }catch{/* Invalid or undecryptable reports are ignored. */}
 }
 async function syncTeamFeed(){
@@ -348,6 +388,16 @@ function saveRoster(next){
  if(!persist()){game.roster=old;status('Could not save team arrivals. Check browser storage.');renderArrivals();return false;}
  renderArrivals();return true;
 }
+// Register once per normalised name, on the first valid encrypted location report.
+// Keep the roster (not GPS coordinates) in the saved game, even if sharing stops.
+function autoRegisterTeam(raw){
+ if(!arrivalsActive()||game.pending?.ended)return false;
+ const name=cleanTeamName(raw),current=rosterOf();
+ if(!name||current.some(t=>nameKey(t.name)===nameKey(name))||current.length>=MAX_TEAMS)return false;
+ const old=game.roster;game.roster=[...current,{name,at:null}];
+ if(!persist()){game.roster=old;status('Could not save team registration. Check browser storage.');return false;}
+ return true;
+}
 function addRosterNames(names){
  if(!canEditArrivals())return;const next=rosterOf().slice();let added=0;
  for(const raw of names){if(next.length>=MAX_TEAMS)break;const name=cleanTeamName(raw);if(!name||next.some(t=>nameKey(t.name)===nameKey(name)))continue;next.push({name,at:null});added++;}
@@ -373,9 +423,8 @@ function renderArrivals(){
  $('teamSummary').textContent='Teams · '+registered.filter(t=>t.at!==null).length+'/'+registered.length+' arrived';
  $('showTeamsLabel').hidden=!tracking;
  $('addTeamsBtn').disabled=!editable||registered.length>=MAX_TEAMS;
- $('addSharingBtn').disabled=!editable||registered.length>=MAX_TEAMS||!teams.some(t=>!t.registered);
  $('teamConnection').textContent=tracking?(teamFeedLive?'Receiving encrypted reports ('+teamTransport+')':teamDetail)+' · Received '+teamReceived+' · Accepted '+teamAccepted:'Location sharing unavailable. Arrival recording still works.';
- if(!teams.length){rows.textContent='Add teams or wait for location sharing.';return;}
+ if(!teams.length){rows.textContent='Waiting for teams to share their locations…';return;}
  const head=document.createElement('div');head.className='team-column-head';
  for(const text of ['','Team','Distance','Arrived']){const cell=document.createElement('span');cell.textContent=text;head.append(cell);}rows.append(head);
  for(const t of teams){
@@ -384,7 +433,7 @@ function renderArrivals(){
   const label=document.createElement('span');label.className='team-label';label.textContent=t.name;
   const detail=document.createElement('small');
   if(t.at!==null){const start=startOf(game.state);detail.textContent='✓ '+arrivalClock(t.at)+(start===null?'':' · '+duration(t.at-start));detail.className='team-arrived';}
-  else if(t.report){const age=Math.max(0,Math.round((Date.now()-t.report.received)/1000));detail.textContent=(age>90?'Last seen ':'Updated ')+(age<60?age+'s':Math.floor(age/60)+'m')+' ago'+(t.registered?'':' · Unregistered');}
+  else if(t.report){const age=Math.max(0,Math.round((Date.now()-t.report.received)/1000));detail.textContent=(age>90?'Last seen ':'Updated ')+(age<60?age+'s':Math.floor(age/60)+'m')+' ago'+(t.registered?'':' · Not saved (check team limit or storage)');}
   else detail.textContent='Not sharing GPS';
   label.append(detail);
   const dist=document.createElement('span');dist.className='team-status';
@@ -397,13 +446,12 @@ function renderArrivals(){
    else saveRoster(current.map((x,j)=>j===index?{...x,at}:x));
   };
   row.append(dot,label,dist,check);
-  if(t.registered&&t.at===null){const remove=document.createElement('button');remove.type='button';remove.className='arrival-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+t.name+' from registered teams');remove.dataset.teamControl='remove:'+key;remove.disabled=!editable;remove.onclick=()=>{if(canEditArrivals()&&confirm('Remove '+t.name+' from the registered team list?'))saveRoster(rosterOf().filter(x=>nameKey(x.name)!==key));};row.append(remove);}
+  if(t.registered&&t.at===null&&!t.report){const remove=document.createElement('button');remove.type='button';remove.className='arrival-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove '+t.name+' from registered teams');remove.dataset.teamControl='remove:'+key;remove.disabled=!editable;remove.onclick=()=>{if(canEditArrivals()&&confirm('Remove '+t.name+' from the registered team list?'))saveRoster(rosterOf().filter(x=>nameKey(x.name)!==key));};row.append(remove);}
   rows.append(row);
  }
  if(focused){const el=[...rows.querySelectorAll('[data-team-control]')].find(e=>e.dataset.teamControl===focused);if(el&&!el.disabled)el.focus({preventScroll:true});}
 }
 $('addTeamsBtn').onclick=()=>{if(!canEditArrivals())return;const names=prompt('Enter team names separated by commas (up to 10 teams, short names).');if(names!==null)addRosterNames(names.split(/[,\n]+/));};
-$('addSharingBtn').onclick=()=>{if(!canEditArrivals())return;const names=[...teamReports.values()].map(r=>r.name);if(!names.length){status('No teams are currently sharing locations. Add names manually.');return;}addRosterNames(names);};
 function finalResults(){return rankedTeams(rosterOf()).map(t=>({name:t.name,at:t.at}));}
 function resultsText(s){let rank=0;const start=startOf(s);const lines=rankedTeams(s.results).map(t=>t.at===null?'— '+t.name+' — Did not finish':(++rank)+'. '+t.name+' — '+(start===null?arrivalClock(t.at):duration(t.at-start)+' ('+arrivalClock(t.at)+')'));return lines.length?'\n\n🏆 FINAL LEADERBOARD\n'+lines.join('\n'):'';}
 
@@ -439,7 +487,7 @@ function status(s){const el=$('status');el.textContent=s;el.classList.toggle('is
 function persist(){return writeStore(storageKey,game)}
 function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
 function controls(){const active=!!game?.state,blocked=busy||staleTab||!!game?.pending,ended=!!game?.state?.ended;
- $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;$('pubCoordsBtn').disabled=blocked;
+ $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;$('pubCoordsBtn').disabled=blocked;if(blocked)closePubSearch();
  $('shrinkBtn').disabled=blocked||!active||!!draft||ended||game.state.radius<=1||Date.now()<shrinkLock;
  $('previewBtn').disabled=blocked||!active||!!draft||ended||game.state.radius*.75<=1;
  $('previewBtn').title=active&&game.state.radius*.75<=1?'Fewer than two shrinks remain':'Preview the search circle two shrinks ahead';
@@ -471,7 +519,7 @@ async function sendPending(){if(busy||staleTab||!game?.pending)return;busy=true;
  syncTeamFeed();if(s.ended&&!previous?.ended)showHostFinish(s,true);
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
 $('retryBtn').onclick=sendPending;
-$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();controls();try{
+$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;resetPubSearch();controls();try{
  const keys=await crypto.subtle.generateKey(alg,true,['sign','verify']);
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
@@ -535,23 +583,90 @@ function parsePubCoords(raw){
  const lat=Number(m[1]),lng=Number(m[2]);
  return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180?[lat,lng]:null;
 }
-$('googleMapsLink').addEventListener('click',()=>{
- const q=$('locationInput').value.trim();
- $('googleMapsLink').href=q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps';
-});
+function googleSearchURL(q){return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps';}
+$('googleMapsLink').addEventListener('click',()=>{$('googleMapsLink').href=googleSearchURL($('locationInput').value.trim());});
+const manualDialog=$('pubManualDialog');
+let manualMap=null,manualMarker=null,manualPreviewCoords=null;
+function manualStatus(message,error=false){const el=$('manualPubStatus');el.textContent=message;el.classList.toggle('is-error',error);}
+function resetManualPreview(){
+ manualPreviewCoords=null;$('manualConfirmBtn').disabled=true;
+ if(manualMap){manualMap.remove();manualMap=null;manualMarker=null;}
+ $('manualPreviewMap').hidden=true;
+}
+function manualCanConfirm(){return !staleTab&&!busy&&!game?.pending&&!!$('manualPubName').value.trim()&&!!manualPreviewCoords;}
 $('pubCoordsBtn').onclick=()=>{
  if(staleTab||busy||game?.pending)return;
- const raw=prompt('In Google Maps, right-click the exact pub pin (or press and hold on a phone), copy its latitude and longitude, then paste them here.\n\nExample: 51.5074, -0.1278');
- if(raw===null)return;
- const coords=parsePubCoords(raw);
- if(!coords){alert('Please paste two valid decimal coordinates: latitude, longitude. Do not paste a shortened Google Maps link.');return;}
- const name=prompt('Confirm the exact pub name and location:\n'+coords.join(', '),$('locationInput').value.trim());
- if(!name?.trim()||staleTab||busy||game?.pending)return;
- clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();
- draft={name:name.trim().slice(0,300),pub:coords};$('locationInput').value=draft.name;
+ closePubSearch();resetManualPreview();
+ $('manualPubName').value=$('locationInput').value.trim().slice(0,300);
+ $('manualPubCoords').value='';
+ $('manualMapLink').href=googleSearchURL($('manualPubName').value.trim());
+ manualStatus('Nothing is sent to players until you press Set Pub Location on the main portal.');
+ manualDialog.showModal();
+};
+$('manualPubName').addEventListener('input',()=>{$('manualMapLink').href=googleSearchURL($('manualPubName').value.trim());$('manualConfirmBtn').disabled=!manualCanConfirm();});
+$('manualPubCoords').addEventListener('input',()=>{resetManualPreview();manualStatus('Preview the location before confirming.');});
+$('manualPreviewBtn').onclick=()=>{
+ resetManualPreview();
+ const coords=parsePubCoords($('manualPubCoords').value);
+ if(!coords){manualStatus('Paste two decimal coordinates, for example 51.515432, -0.087621 (not a Maps share link).',true);return;}
+ $('manualPreviewMap').hidden=false;
+ try{
+  manualMap=L.map('manualPreviewMap',{scrollWheelZoom:false,zoomControl:true}).setView(coords,18);
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(manualMap);
+  const previewInstance=manualMap;
+  tiles.on('tileerror',()=>{if(manualMap===previewInstance&&manualPreviewCoords)manualStatus('Some preview map tiles could not load. Check the coordinates in Google Maps before confirming.',true);});
+  manualMarker=L.circleMarker(coords,{radius:9,color:'#fff',weight:3,fillColor:'#b91c1c',fillOpacity:1}).addTo(manualMap);
+  manualMap.invalidateSize();
+ }catch{if(manualMap){manualMap.remove();manualMap=null;manualMarker=null;}$('manualPreviewMap').hidden=true;manualStatus('Map preview unavailable. Verify the coordinates in Google Maps before confirming.',true);}
+ manualPreviewCoords=coords;
+ if(manualMap)manualStatus('Check the red marker is on the correct pub: '+coords.join(', '));
+ $('manualConfirmBtn').disabled=!manualCanConfirm();
+};
+$('manualCancelBtn').onclick=()=>manualDialog.close();
+manualDialog.addEventListener('close',resetManualPreview);
+$('manualConfirmBtn').onclick=()=>{
+ if(!manualCanConfirm())return;
+ const coords=parsePubCoords($('manualPubCoords').value);
+ if(!coords||coords.some((v,i)=>v!==manualPreviewCoords[i])){resetManualPreview();manualStatus('Preview the location again.',true);return;}
+ resetPubSearch();
+ draft={name:$('manualPubName').value.trim().slice(0,300),pub:coords};$('locationInput').value=draft.name;
+ manualDialog.close();
  status('Pub selected from coordinates. Press Set Pub Location to start a new game.');controls();
 };
-$('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
+// Keep the manual options accessible while the lookup is pending.
+function closePubSearch(){ $('suggestions').hidden=true; }
+function resetPubSearch(){clearTimeout(timer);searchAbort?.abort();searchAbort=null;$('pubSearchResults').replaceChildren();closePubSearch();}
+function searchNote(message){const note=document.createElement('div');note.className='pub-search-note';note.setAttribute('role','status');note.textContent=message;$('pubSearchResults').replaceChildren(note);}
+function openPubSearch(){if(!$('locationInput').disabled)$('suggestions').hidden=false;}
+$('locationInput').addEventListener('focus',openPubSearch);
+$('locationInput').addEventListener('click',openPubSearch);
+document.addEventListener('pointerdown',e=>{if(!$('locationInput').closest('.search-wrap').contains(e.target))closePubSearch();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePubSearch();});
+$('locationInput').addEventListener('input',()=>{
+ resetPubSearch();draft=null;controls();openPubSearch();
+ const q=$('locationInput').value.trim();
+ if(q.length<3){searchNote('Type at least 3 characters to search.');return;}
+ searchNote('Searching…');
+ timer=setTimeout(async()=>{
+  const controller=new AbortController();searchAbort=controller;
+  try{
+   // No search timeout: only cancel if the query changes or a location is selected.
+   const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});
+   if(!res.ok)throw Error('Search unavailable');
+   const data=await res.json();if(controller.signal.aborted)return;
+   const results=$('pubSearchResults');results.replaceChildren();
+   for(const f of data.features||[]){
+    const p=f.properties;const [lng,lat]=f.geometry.coordinates;
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;
+    const b=document.createElement('button');b.className='suggestion-item';b.type='button';
+    b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;
+    b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;resetPubSearch();status('Press Set Pub Location to start a new game.');controls();};
+    results.append(b);
+   }
+   if(!results.children.length)searchNote('No results. Try the pub name and town.');
+  }catch(e){if(!controller.signal.aborted)searchNote('Search unavailable. Try Google Maps below.');}
+ },650);
+});
 if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':game.state.ended?'Hunt ended – pub revealed to players.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
 controls();syncTeamFeed();if(game?.state?.ended)showHostFinish(game.state,false);
 
