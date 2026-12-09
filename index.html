@@ -135,6 +135,14 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
 #teamRows .team-column-head{display:grid;grid-template-columns:10px minmax(0,1fr) auto 24px 28px;gap:7px;font-size:10px;color:#68736c;align-items:center;}
 #teamRows .team-column-head span:last-child{grid-column:4/6;text-align:left;}
 #viewResultsBtn{background:#165334;color:white;}
+
+/* Optional manual location fallback; original autocomplete is unchanged. */
+#pubFallback{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:none;}
+#pubFallback a,#controls #pubCoordsBtn{font:600 12px/1.3 Arial,sans-serif;color:#165334;text-decoration:underline;background:none;border:0;padding:5px 0;min-height:28px;white-space:nowrap;cursor:pointer;}
+#pubFallback a:hover,#controls #pubCoordsBtn:hover{color:#a51e24;}
+.status-row{flex-wrap:wrap;}
+#status{flex:1 1 220px;}
+@media(max-width:600px){#status{flex-basis:100%;}#pubFallback{gap:12px;}#pubFallback a,#controls #pubCoordsBtn{min-height:32px;font-size:12px;}}
 </style></head><body>
 <header id="controls">
  <div class="top">
@@ -150,7 +158,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
    <details><summary>⚙️ More Options</summary><div class="options-panel"><button id="previewBtn" disabled>Preview Secret Clue</button><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button><button id="viewResultsBtn" hidden>View Results</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.3</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div id="pubFallback"><a id="googleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps ↗</a><button id="pubCoordsBtn" type="button">Enter coordinates</button></div><div class="version">Live multiplayer v19.5</div></div>
 </header>
 <header id="clueHeader">
  <div><h1>🎁 Exclusive Santa Clue</h1><div id="clueRadius">Loading clue…</div><div class="clue-note">Two shrinks ahead — keep it secret!</div></div>
@@ -431,7 +439,7 @@ function status(s){const el=$('status');el.textContent=s;el.classList.toggle('is
 function persist(){return writeStore(storageKey,game)}
 function playerURL(g){const u=new URL('play/',location.href);u.hash=new URLSearchParams({topic:g.topic,key:g.publicKey}).toString();return u;}
 function controls(){const active=!!game?.state,blocked=busy||staleTab||!!game?.pending,ended=!!game?.state?.ended;
- $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;
+ $('locationInput').disabled=blocked;$('updateBtn').disabled=blocked||!draft;$('pubCoordsBtn').disabled=blocked;
  $('shrinkBtn').disabled=blocked||!active||!!draft||ended||game.state.radius<=1||Date.now()<shrinkLock;
  $('previewBtn').disabled=blocked||!active||!!draft||ended||game.state.radius*.75<=1;
  $('previewBtn').title=active&&game.state.radius*.75<=1?'Fewer than two shrinks remain':'Preview the search circle two shrinks ahead';
@@ -463,7 +471,7 @@ async function sendPending(){if(busy||staleTab||!game?.pending)return;busy=true;
  syncTeamFeed();if(s.ended&&!previous?.ended)showHostFinish(s,true);
  }catch(e){status('Update not confirmed. Press Retry sending update. ('+e.message+')');}finally{busy=false;controls();}}
 $('retryBtn').onclick=sendPending;
-$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;cancelPubSearch();cancelPin();$('suggestions').replaceChildren();controls();try{
+$('updateBtn').onclick=async()=>{if($('updateBtn').disabled)return;if(game?.state&&!confirm('Start a NEW game? Players will need the new link.'))return;busy=true;clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();controls();try{
  const keys=await crypto.subtle.generateKey(alg,true,['sign','verify']);
  const topic='santa-'+b64(crypto.getRandomValues(new Uint8Array(24)));
  const publicKey=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
@@ -520,115 +528,30 @@ $('copyUpdateBtn').onclick=async()=>{
  if($('copyUpdateBtn').disabled||!game?.state)return;
  if(await copyText(gameUpdateMessage(game)))status('Game update copied – paste it into Microsoft Teams.');
 };
-// Pub search: Photon autocomplete, independent UK business lookup, manual options.
-const pubSearchCache=new Map();
-let pubSearchGeneration=0, lastSearchStart=0, pinMode=false;
-function searchRow(text,handler){
- const el=document.createElement(handler?'button':'div');el.className='suggestion-item';el.textContent=text;
- if(handler){el.type='button';el.onclick=handler;}else{el.style.padding='12px';el.setAttribute('role','status');}
- $('suggestions').append(el);
+// Manual fallback: use the exact pub pin from Google Maps, not the map centre.
+function parsePubCoords(raw){
+ const m=raw.trim().match(/^([+-]?\d+(?:\.\d+)?)\s*(?:,\s*|\s+)([+-]?\d+(?:\.\d+)?)$/);
+ if(!m)return null;
+ const lat=Number(m[1]),lng=Number(m[2]);
+ return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180?[lat,lng]:null;
 }
-function cancelPubSearch(){++pubSearchGeneration;clearTimeout(timer);searchAbort?.abort();}
-function cancelPin(){if(pinMode){pinMode=false;map.getContainer().style.cursor='';map.off('click',pickPubPin);}}
-function choosePub(name,lat,lng){
- if(staleTab||busy||game?.pending)return;
- cancelPubSearch();cancelPin();draft={name:name.slice(0,300),pub:[lat,lng]};$('locationInput').value=draft.name;
- $('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();
-}
-function enterPubCoordinates(){
- const raw=prompt('Paste latitude and longitude from Google Maps (e.g. 51.5074, -0.1278).');if(raw===null)return;
- const parts=raw.trim().split(/[,\s]+/);
- if(parts.length!==2||parts.some(x=>!/^[-+]?\d+(?:\.\d+)?$/.test(x))){alert('Please enter two decimal coordinates: latitude, longitude.');return;}
- const [lat,lng]=parts.map(Number);
- if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180){alert('Invalid coordinates. Check the latitude and longitude.');return;}
- const name=prompt('Confirm the pub name:', $('locationInput').value.trim());if(name?.trim())choosePub(name.trim(),lat,lng);
-}
-function pickPubPin(e){
- if(!pinMode||staleTab||busy||game?.pending)return;
- const {lat,lng}=e.latlng.wrap();if(Math.abs(lat)>85)return;
- const name=prompt('Use this map position? Confirm the pub name:', $('locationInput').value.trim());
- if(name?.trim())choosePub(name.trim(),lat,lng);
-}
-function startPin(){
- if(staleTab||busy||game?.pending)return;
- cancelPubSearch();cancelPin();draft=null;controls();$('suggestions').replaceChildren();
- pinMode=true;map.getContainer().style.cursor='crosshair';map.on('click',pickPubPin);
- status('Zoom in and tap the exact pub on the map.');
- searchRow('Cancel map selection',()=>{cancelPin();$('suggestions').replaceChildren();status('Map selection cancelled.');});
-}
-function externalMaps(q){
- const u=new URL('https://www.google.com/maps/search/');u.search=new URLSearchParams({api:'1',query:q||'pubs London'}).toString();
- window.open(u.href,'_blank','noopener,noreferrer');
-}
-function renderPubResults(q,results,message,source='photon'){
- $('suggestions').replaceChildren();if(message)searchRow(message);
- for(const r of results)searchRow(r.name,()=>choosePub(r.name,r.lat,r.lng));
- if(q.length>=3){
-  if(source!=='fsa')searchRow('Search UK pub database (FSA)',()=>startPubSearch(true,'fsa'));
-  else searchRow('Try normal pub search',()=>startPubSearch(true,'photon'));
- }
- searchRow('Find pub on Google Maps ↗',()=>externalMaps(q));
- searchRow('📍 Enter pub coordinates manually',enterPubCoordinates);
- searchRow('📍 Select pub on this map',startPin);
-}
-function coordinatesOK(lat,lng){return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180;}
-function photonResults(data){
- if(!Array.isArray(data.features))throw Error('Invalid Photon response');
- return data.features.flatMap(f=>{
-  const p=f.properties||{},[lng,lat]=f.geometry?.coordinates||[];
-  if(!coordinatesOK(lat,lng))return [];
-  const name=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;
-  return [{name,lat,lng}];
- });
-}
-function fsaResults(data){
- if(!Array.isArray(data.establishments))throw Error('Invalid FSA response');
- return data.establishments.flatMap(e=>{
-  const g=e.geocode||{};if(g.latitude==null||g.longitude==null||String(g.latitude).trim()===''||String(g.longitude).trim()==='')return [];
-  const lat=Number(g.latitude),lng=Number(g.longitude);if(!coordinatesOK(lat,lng)||!e.BusinessName)return [];
-  const name=[e.BusinessName,e.AddressLine1,e.AddressLine2,e.AddressLine3,e.AddressLine4,e.PostCode].filter(Boolean).join(', ');
-  return [{name,lat,lng}];
- }).slice(0,12);
-}
-function startPubSearch(force=false,source='photon'){
- cancelPin();cancelPubSearch();const generation=pubSearchGeneration;
- $('suggestions').replaceChildren();draft=null;controls();
+$('googleMapsLink').addEventListener('click',()=>{
  const q=$('locationInput').value.trim();
- if(q.length<3){if(q)renderPubResults(q,[],'');return;}
- const key=source+':'+q.toLowerCase().replace(/\s+/g,' '),cached=pubSearchCache.get(key);
- if(!force&&cached&&Date.now()-cached.at<30*60000){renderPubResults(q,cached.results,cached.results.length?'':'No matches. Try another search.',source);return;}
- renderPubResults(q,[],source==='fsa'?'Searching UK food business database…':'Searching for pubs…',source);
- timer=setTimeout(async()=>{
-  if(generation!==pubSearchGeneration||staleTab||busy||game?.pending)return;
-  lastSearchStart=Date.now();const controller=new AbortController();searchAbort=controller;
-  let timedOut=false;const deadline=setTimeout(()=>{timedOut=true;controller.abort();},15000);
-  try{
-   let url,options={signal:controller.signal};
-   if(source==='fsa'){
-    url=new URL('https://api.ratings.food.gov.uk/Establishments');
-    const [name,...address]=q.split(',').map(x=>x.trim());
-    url.search=new URLSearchParams({name,pageSize:'30',latitude:'51.5074',longitude:'-0.1278',...(address.length?{address:address.join(' ')}:{})}).toString();
-    options.headers={'x-api-version':'2','Accept':'application/json'};
-   }else{
-    url=new URL('https://photon.komoot.io/api/');
-    url.search=new URLSearchParams({q,limit:'6',lat:'51.5074',lon:'-0.1278'}).toString();
-   }
-   const res=await fetch(url,options);if(!res.ok)throw Error('HTTP '+res.status);
-   const data=await res.json();if(generation!==pubSearchGeneration||controller.signal.aborted)return;
-   const results=source==='fsa'?fsaResults(data):photonResults(data);
-   if(pubSearchCache.size>=50)pubSearchCache.delete(pubSearchCache.keys().next().value);
-   pubSearchCache.set(key,{at:Date.now(),results});
-   renderPubResults(q,results,results.length?(source==='fsa'?'UK business data: Food Standards Agency':''):'No matches. Try another search.',source);
-  }catch(e){
-   if(generation!==pubSearchGeneration||(!timedOut&&controller.signal.aborted))return;
-   const label=source==='fsa'?'UK pub database':'Normal pub search';
-   renderPubResults(q,[],label+(timedOut?' timed out.':' unavailable.')+' Use another option below.',source);
-  }finally{clearTimeout(deadline);}
- },Math.max(force?0:850,1100-(Date.now()-lastSearchStart)));
-}
-$('locationInput').addEventListener('input',()=>startPubSearch());
-$('locationInput').addEventListener('focus',()=>{if(!draft&&!busy&&!game?.pending&&!$('suggestions').children.length)renderPubResults($('locationInput').value.trim(),[],'');});
-$('locationInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!draft){e.preventDefault();startPubSearch(true);}else if(e.key==='Escape'){cancelPubSearch();cancelPin();$('suggestions').replaceChildren();}});
+ $('googleMapsLink').href=q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps';
+});
+$('pubCoordsBtn').onclick=()=>{
+ if(staleTab||busy||game?.pending)return;
+ const raw=prompt('In Google Maps, right-click the exact pub pin (or press and hold on a phone), copy its latitude and longitude, then paste them here.\n\nExample: 51.5074, -0.1278');
+ if(raw===null)return;
+ const coords=parsePubCoords(raw);
+ if(!coords){alert('Please paste two valid decimal coordinates: latitude, longitude. Do not paste a shortened Google Maps link.');return;}
+ const name=prompt('Confirm the exact pub name and location:\n'+coords.join(', '),$('locationInput').value.trim());
+ if(!name?.trim()||staleTab||busy||game?.pending)return;
+ clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();
+ draft={name:name.trim().slice(0,300),pub:coords};$('locationInput').value=draft.name;
+ status('Pub selected from coordinates. Press Set Pub Location to start a new game.');controls();
+};
+$('locationInput').addEventListener('input',()=>{clearTimeout(timer);searchAbort?.abort();$('suggestions').replaceChildren();draft=null;controls();const q=$('locationInput').value.trim();if(q.length<3)return;timer=setTimeout(async()=>{const controller=new AbortController();searchAbort=controller;try{const res=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lat=51.5074&lon=-0.1278',{signal:controller.signal});if(!res.ok)throw Error('Search unavailable');const data=await res.json();if(controller.signal.aborted)return;for(const f of data.features||[]){const p=f.properties;const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85)continue;const b=document.createElement('button');b.className='suggestion-item';b.textContent=[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ')||`${lat}, ${lng}`;b.onclick=()=>{draft={name:b.textContent,pub:[lat,lng]};$('locationInput').value=draft.name;$('suggestions').replaceChildren();status('Press Set Pub Location to start a new game.');controls();};$('suggestions').append(b);}if(!$('suggestions').children.length)status('No results. Try the pub name and town.');}catch(e){if(e.name!=='AbortError')status('Search unavailable. Try again.');}},650);});
 if(game?.state){$('locationInput').value=game.name;draw(game.state.center,game.state.radius);status(game.pending?'An update needs retrying.':game.state.ended?'Hunt ended – pub revealed to players.':'Saved game – ready to shrink.');}else if(game?.pending){$('locationInput').value=game.name;status('Game start needs retrying.');}
 controls();syncTeamFeed();if(game?.state?.ended)showHostFinish(game.state,false);
 
