@@ -141,9 +141,8 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
 #pubSearchResults{min-height:0;overflow:auto;}
 .pub-search-note{padding:12px;font-size:13px;color:#53665a;}
 #pubFallback{display:flex;align-items:stretch;flex-direction:column;flex:none;border-top:1px solid #d9e2d9;background:#f4f8f4;}
-#pubFallback a,#controls #pubCoordsBtn{display:block;width:100%;text-align:left;font:600 13px/1.3 Arial,sans-serif;color:#165334;text-decoration:none;background:transparent;border:0;border-radius:0;padding:10px 12px;min-height:40px;white-space:normal;cursor:pointer;}
-#pubFallback a:hover,#controls #pubCoordsBtn:hover{background:#e6eee6;}
-#pubFallback a{border-bottom:1px solid #d9e2d9;}
+#controls #pubCoordsBtn{display:block;width:100%;text-align:left;font:600 13px/1.3 Arial,sans-serif;color:#165334;text-decoration:none;background:transparent;border:0;border-radius:0;padding:10px 12px;min-height:40px;white-space:normal;cursor:pointer;}
+#controls #pubCoordsBtn:hover{background:#e6eee6;}
 /* Guided manual pub selection – only affects the new pop-up. */
 #pubManualDialog{width:min(490px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #cbd9cd;border-radius:14px;padding:18px;background:#fffdf9;color:#27352e;box-shadow:0 8px 35px #0004;}
 #pubManualDialog::backdrop{background:#112b2288;}
@@ -170,7 +169,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
   <div><div id="radiusDisplay">Radius: 2000 m 🎅</div><div id="hostStats">Hunt not started</div></div>
  </div>
  <div class="toolbar">
-  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions" hidden><div id="pubSearchResults" aria-live="polite"></div><div id="pubFallback"><a id="googleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Find pub on Google Maps ↗</a><button id="pubCoordsBtn" type="button">Enter coordinates from Google Maps</button></div></div></div><button id="updateBtn" disabled>📍 Set Pub Location</button></div>
+  <div class="search-group"><div class="search-wrap"><input id="locationInput" aria-label="Pub name or address" placeholder="Type a pub name or address…" autocomplete="off"><div id="suggestions" hidden><div id="pubSearchResults" aria-live="polite"></div><div id="pubFallback"><button id="pubCoordsBtn" type="button">Find pub on Google Maps ↗</button></div></div></div><button id="updateBtn" disabled>📍 Set Pub Location</button></div>
   <button id="shrinkBtn" disabled>🔍 Shrink Radius</button>
   <button id="retryBtn" hidden>🔄 Retry sending update</button>
   <div id="gameInfo" hidden>
@@ -178,7 +177,7 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
    <details><summary>⚙️ More Options</summary><div class="options-panel"><button id="previewBtn" disabled>Preview Secret Clue</button><button id="undoBtn">Undo Last Shrink</button><button id="refreshBtn">Resync Players' Maps</button><button id="endBtn">End Game</button><button id="viewResultsBtn" hidden>View Results</button></div></details>
   </div>
  </div>
- <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.7</div></div>
+ <div class="status-row"><div id="status" role="status">Select a pub to start a game.</div><div class="version">Live multiplayer v19.8</div></div>
 </header>
 <header id="clueHeader">
  <div><h1>🎁 Exclusive Santa Clue</h1><div id="clueRadius">Loading clue…</div><div class="clue-note">Two shrinks ahead — keep it secret!</div></div>
@@ -187,14 +186,14 @@ html:not(.clue-mode) #controls {padding:15px 20px 12px;background:linear-gradien
 <div id="map"></div>
 <dialog id="pubManualDialog" aria-labelledby="manualPubTitle">
  <h2 id="manualPubTitle">📍 Set pub location manually</h2>
- <p>Use this if the normal pub search is slow.</p>
+ <p>Google Maps opens separately. Copy the pub coordinates and return to this window to paste them. If Maps did not open, use the link below.</p>
  <ol>
   <li>Find the pub on Google Maps.</li>
   <li><strong>Laptop:</strong> Right-click the exact pub location on the map, then click the coordinates at the top of the menu to copy them.</li>
   <li><strong>Phone:</strong> Zoom in and press and hold on the pub building (not its existing icon) to drop a pin. Swipe up on the pin details and find and copy the coordinates.</li>
   <li>Paste the coordinates below and check the private map preview.</li>
  </ol>
- <a id="manualMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps ↗</a>
+ <a id="manualMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps again ↗</a>
  <label for="manualPubName">Pub name</label>
  <input id="manualPubName" maxlength="300" autocomplete="off" placeholder="e.g. The Red Lion">
  <label for="manualPubCoords">Coordinates (latitude, longitude)</label>
@@ -584,7 +583,6 @@ function parsePubCoords(raw){
  return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180?[lat,lng]:null;
 }
 function googleSearchURL(q){return q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps';}
-$('googleMapsLink').addEventListener('click',()=>{$('googleMapsLink').href=googleSearchURL($('locationInput').value.trim());});
 const manualDialog=$('pubManualDialog');
 let manualMap=null,manualMarker=null,manualPreviewCoords=null;
 function manualStatus(message,error=false){const el=$('manualPubStatus');el.textContent=message;el.classList.toggle('is-error',error);}
@@ -602,6 +600,8 @@ $('pubCoordsBtn').onclick=()=>{
  $('manualMapLink').href=googleSearchURL($('manualPubName').value.trim());
  manualStatus('Nothing is sent to players until you press Set Pub Location on the main portal.');
  manualDialog.showModal();
+ // Open Maps directly from the user click; keep this dialog open on return.
+ try{window.open($('manualMapLink').href,'_blank','noopener,noreferrer');}catch{}
 };
 $('manualPubName').addEventListener('input',()=>{$('manualMapLink').href=googleSearchURL($('manualPubName').value.trim());$('manualConfirmBtn').disabled=!manualCanConfirm();});
 $('manualPubCoords').addEventListener('input',()=>{resetManualPreview();manualStatus('Preview the location before confirming.');});
